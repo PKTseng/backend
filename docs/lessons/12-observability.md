@@ -1,8 +1,23 @@
 # 階段 12 · 可觀測性與維運（Metrics、Logs、Traces、Prometheus、Grafana 與回滾）
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[12-observability.md](../architecture/12-observability.md) · 實驗：[12-observability.md](../experiments/12-observability.md) · 面試題：[12-observability.md](../interview/12-observability.md) · ADR：[0012-prometheus-grafana-otel-observability.md](../adr/0012-prometheus-grafana-otel-observability.md)
-> - 對照程式碼（建議於 `stage-12` 檢視）：[`src/observability.ts`](../../src/observability.ts)（`ObservabilityRegistry`、`middleware`、`getSpans`、`getLogs`、`renderPrometheusMetrics`、`parseTraceparent`、`normalizeRoute`）、[`src/app.ts`](../../src/app.ts)（`GET /metrics`、`GET /version`、`GET /debug/traces`、`GET /debug/logs`）、[`ops/prometheus/prometheus.yml`](../../ops/prometheus/prometheus.yml)、[`ops/prometheus/alerts.yml`](../../ops/prometheus/alerts.yml)（`HighHttp5xxErrorRate`、`HighHttpP95Latency`）、[`ops/grafana/dashboards/system-design-lab.json`](../../ops/grafana/dashboards/system-design-lab.json)
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[12-observability.md](../architecture/12-observability.md)
+- 實驗：[12-observability.md](../experiments/12-observability.md)
+- 面試題：[12-observability.md](../interview/12-observability.md)
+- ADR：[0012-prometheus-grafana-otel-observability.md](../adr/0012-prometheus-grafana-otel-observability.md)
+
+**對照程式碼**（建議於 `stage-12` 檢視）
+- [`src/observability.ts`](../../src/observability.ts)：`ObservabilityRegistry`、`middleware`、`getSpans`、`getLogs`、`renderPrometheusMetrics`、`parseTraceparent`、`normalizeRoute`
+- [`src/app.ts`](../../src/app.ts)：`GET /metrics`、`GET /version`、`GET /debug/traces`、`GET /debug/logs`
+- [`ops/prometheus/prometheus.yml`](../../ops/prometheus/prometheus.yml)：`scrape_configs`
+- [`ops/prometheus/alerts.yml`](../../ops/prometheus/alerts.yml)：`HighHttp5xxErrorRate`、`HighHttpP95Latency`
+- [`ops/grafana/dashboards/system-design-lab.json`](../../ops/grafana/dashboards/system-design-lab.json)：RED 與版本面板
+
+---
 
 讀完 [階段 11](11-reliability.md) 後，系統已具備面對故障的彈性防護，但在正式維運中，如果只能看到客戶端回報「剛才壞掉了（HTTP 500）」，工程師仍無法在幾十秒內判斷：**影響多大（Metrics）？哪個元件與版本出錯（Traces）？那一筆請求的詳細脈絡是什麼（Structured Logs）？** 本階段實作 **Observability 三支柱**（Prometheus RED Metrics、W3C OpenTelemetry Trace Context 與結構化 JSON Logs），串接本機真實 **Prometheus 3.13.5**、**Alert Rules** 與 **Grafana 12.4.14** 儀表板，並實際演練「部署缺陷版本 → 告警觸發 → 三支柱定位 → 自動回滾驗證」。
 

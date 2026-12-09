@@ -1,8 +1,19 @@
 # 階段 1 · 從 localhost 追到 HTTP Response
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[01-http-server.md](../architecture/01-http-server.md) · 實驗：[01-http-and-event-loop.md](../experiments/01-http-and-event-loop.md) · 面試題：[01-http-node.md](../interview/01-http-node.md) · ADR：[0001-http-server-foundation.md](../adr/0001-http-server-foundation.md)
-> - 對照程式碼（建議於 `stage-01` 檢視）：[`src/server.ts`](../../src/server.ts)（`server.listen`）、[`src/app.ts`](../../src/app.ts)（`createApp`、`GET /health`、`POST /echo`、`handleError`）、[`experiments/event-loop.mjs`](../../experiments/event-loop.mjs)（`runPair`、`measure`、`percentile`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[01-http-server.md](../architecture/01-http-server.md)
+- 實驗：[01-http-and-event-loop.md](../experiments/01-http-and-event-loop.md)
+- 面試題：[01-http-node.md](../interview/01-http-node.md)
+- ADR：[0001-http-server-foundation.md](../adr/0001-http-server-foundation.md)
+
+**對照程式碼**（建議於 `stage-01` 檢視）
+- [`src/server.ts`](../../src/server.ts)：`server.listen`
+- [`src/app.ts`](../../src/app.ts)：`createApp`、`GET /health`、`POST /echo`、`handleError`
+- [`experiments/event-loop.mjs`](../../experiments/event-loop.mjs)：`runPair`、`measure`、`percentile`
 
 ## 前置知識
 

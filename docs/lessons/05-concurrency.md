@@ -1,8 +1,21 @@
 # 階段 5 · 併發與資料一致性
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[05-concurrency.md](../architecture/05-concurrency.md) · 實驗：[05-concurrency.md](../experiments/05-concurrency.md) · 面試題：[05-concurrency.md](../interview/05-concurrency.md) · ADR：[0005-transactional-inventory-locking.md](../adr/0005-transactional-inventory-locking.md)
-> - 對照程式碼（建議於 `stage-05` 檢視）：[`src/db.ts`](../../src/db.ts)（`openDatabase`、`withTransaction`）、[`src/catalog.ts`](../../src/catalog.ts)（`createSingleItemOrder`、`cancelOrder`）、[`src/api.ts`](../../src/api.ts)（`POST /orders`、`POST /orders/:id/cancel`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[05-concurrency.md](../architecture/05-concurrency.md)
+- 實驗：[05-concurrency.md](../experiments/05-concurrency.md)
+- 面試題：[05-concurrency.md](../interview/05-concurrency.md)
+- ADR：[0005-transactional-inventory-locking.md](../adr/0005-transactional-inventory-locking.md)
+
+**對照程式碼**（建議於 `stage-05` 檢視）
+- [`src/db.ts`](../../src/db.ts)：`openDatabase`、`withTransaction`
+- [`src/catalog.ts`](../../src/catalog.ts)：`createSingleItemOrder`、`cancelOrder`
+- [`src/api.ts`](../../src/api.ts)：`POST /orders`、`POST /orders/:id/cancel`
+
+---
 
 讀完 [階段 4](04-auth-and-access-control.md) 後，訂單 API 已具備認證與所有權隔離，但下單尚未扣減庫存。如果直接在應用層寫「先 `SELECT available`、檢查夠不夠、再 `UPDATE inventory SET available = $1`」，兩個同時到達的請求會讀到相同的舊庫存並互相覆蓋，造成 **Lost Update** 與 **超賣（Overselling）**。本階段用 PostgreSQL Transaction、條件式原子更新、`SELECT ... FOR UPDATE` 列鎖、Rollback 與 `SERIALIZABLE` 重試解決併發競爭。
 

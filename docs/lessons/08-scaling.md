@@ -1,8 +1,23 @@
 # 階段 8 · 容器與水平擴展（Docker Compose + Nginx）
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[08-scaling.md](../architecture/08-scaling.md) · 實驗：[08-scaling.md](../experiments/08-scaling.md) · 面試題：[08-scaling.md](../interview/08-scaling.md) · ADR：[0008-docker-compose-nginx-scaling.md](../adr/0008-docker-compose-nginx-scaling.md)
-> - 對照程式碼（建議於 `stage-08` 檢視）：[`Dockerfile`](../../Dockerfile)（`builder`、`runtime`）、[`docker-compose.stage-08.yml`](../../docker-compose.stage-08.yml)（`postgres`、`redis`、`migrate`、`app-1`、`app-2`、`nginx`）、[`docker/nginx/stage-08.conf`](../../docker/nginx/stage-08.conf)（`upstream lab_backend`、`proxy_next_upstream`）、[`src/app.ts`](../../src/app.ts)（`createApp`、`GET /ready`）、[`src/server.ts`](../../src/server.ts)（`shutdown`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[08-scaling.md](../architecture/08-scaling.md)
+- 實驗：[08-scaling.md](../experiments/08-scaling.md)
+- 面試題：[08-scaling.md](../interview/08-scaling.md)
+- ADR：[0008-docker-compose-nginx-scaling.md](../adr/0008-docker-compose-nginx-scaling.md)
+
+**對照程式碼**（建議於 `stage-08` 檢視）
+- [`Dockerfile`](../../Dockerfile)：`builder`、`runtime`
+- [`docker-compose.stage-08.yml`](../../docker-compose.stage-08.yml)：`postgres`、`redis`、`migrate`、`app-1`、`app-2`、`nginx`
+- [`docker/nginx/stage-08.conf`](../../docker/nginx/stage-08.conf)：`upstream lab_backend`、`proxy_next_upstream`
+- [`src/app.ts`](../../src/app.ts)：`createApp`、`GET /ready`
+- [`src/server.ts`](../../src/server.ts)：`shutdown`
+
+---
 
 讀完 [階段 7](07-caching.md) 後，單一 Node.js 實例已能透過 PostgreSQL 索引與 Redis 快取扛住更高讀取量，但仍存在兩大結構瓶頸：**單點故障（Single Point of Failure, SPOF）** 與 **單機環境漂移**——只要單一應用程序掛掉或重啟，整個 API 立刻 100% 不可用。本階段以 **Multi-stage `Dockerfile`**、**Docker Compose** 與 **Nginx Reverse Proxy / Load Balancer** 封裝並水平擴展為兩個無狀態應用實例（`app-1`、`app-2`），驗證跨實例共享狀態與實例故障自動轉移。
 

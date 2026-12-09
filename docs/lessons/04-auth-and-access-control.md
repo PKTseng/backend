@@ -1,8 +1,21 @@
 # 階段 4 · 身分與存取控制
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[04-auth-and-access-control.md](../architecture/04-auth-and-access-control.md) · 實驗：[04-auth-and-access-control.md](../experiments/04-auth-and-access-control.md) · 面試題：[04-auth-and-access-control.md](../interview/04-auth-and-access-control.md) · ADR：[0004-scrypt-and-opaque-sessions.md](../adr/0004-scrypt-and-opaque-sessions.md)
-> - 對照程式碼（建議於 `stage-04` 檢視）：[`sql/migrations/002_auth.sql`](../../sql/migrations/002_auth.sql)（`users.password_hash`、`sessions`、`sessions_user_id_idx`）、[`src/auth.ts`](../../src/auth.ts)（`hashPassword`、`verifyPassword`、`hashSessionToken`、`createSession`、`findSessionUser`、`requireAuth`、`createAuthRouter`）、[`src/api.ts`](../../src/api.ts)（`createApiRouter`、`GET /orders`、`GET /orders/:id`、`POST /orders`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[04-auth-and-access-control.md](../architecture/04-auth-and-access-control.md)
+- 實驗：[04-auth-and-access-control.md](../experiments/04-auth-and-access-control.md)
+- 面試題：[04-auth-and-access-control.md](../interview/04-auth-and-access-control.md)
+- ADR：[0004-scrypt-and-opaque-sessions.md](../adr/0004-scrypt-and-opaque-sessions.md)
+
+**對照程式碼**（建議於 `stage-04` 檢視）
+- [`sql/migrations/002_auth.sql`](../../sql/migrations/002_auth.sql)：`users.password_hash`、`sessions`、`sessions_user_id_idx`
+- [`src/auth.ts`](../../src/auth.ts)：`hashPassword`、`verifyPassword`、`hashSessionToken`、`createSession`、`findSessionUser`、`requireAuth`、`createAuthRouter`
+- [`src/api.ts`](../../src/api.ts)：`createApiRouter`、`GET /orders`、`GET /orders/:id`、`POST /orders`
+
+---
 
 讀完 [階段 3](03-api-and-openapi.md) 後，你已能用 OpenAPI 定義商品與訂單契約，但當時的 API 完全信任 client 傳入的 `userId`，且任何人都能讀取任意訂單。本階段導入 **Authentication（身分驗證）** 與 **Authorization（權限控管）**，用 Node.js 內建 `node:crypto` 與 PostgreSQL 建立密碼儲存、不透明 session token 與訂單所有權邊界。
 

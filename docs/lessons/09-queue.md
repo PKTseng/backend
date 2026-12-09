@@ -1,8 +1,22 @@
 # 階段 9 · 佇列與非同步通知（RabbitMQ + Worker）
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[09-queue.md](../architecture/09-queue.md) · 實驗：[09-queue.md](../experiments/09-queue.md) · 面試題：[09-queue.md](../interview/09-queue.md) · ADR：[0009-rabbitmq-async-notifications.md](../adr/0009-rabbitmq-async-notifications.md)
-> - 對照程式碼（建議於 `stage-09` 檢視）：[`sql/migrations/004_notifications.sql`](../../sql/migrations/004_notifications.sql)（`notifications`、`notifications_order_id_idx`）、[`src/queue.ts`](../../src/queue.ts)（`createRabbitPublisher`、`startNotificationWorker`）、[`src/worker.ts`](../../src/worker.ts)（`startNotificationWorker`、`shutdown`）、[`src/api.ts`](../../src/api.ts)（`POST /orders`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[09-queue.md](../architecture/09-queue.md)
+- 實驗：[09-queue.md](../experiments/09-queue.md)
+- 面試題：[09-queue.md](../interview/09-queue.md)
+- ADR：[0009-rabbitmq-async-notifications.md](../adr/0009-rabbitmq-async-notifications.md)
+
+**對照程式碼**（建議於 `stage-09` 檢視）
+- [`sql/migrations/004_notifications.sql`](../../sql/migrations/004_notifications.sql)：`notifications`、`notifications_order_id_idx`
+- [`src/queue.ts`](../../src/queue.ts)：`createRabbitPublisher`、`startNotificationWorker`
+- [`src/worker.ts`](../../src/worker.ts)：`startNotificationWorker`、`shutdown`
+- [`src/api.ts`](../../src/api.ts)：`POST /orders`
+
+---
 
 讀完 [階段 8](08-scaling.md) 後，API 已能水平擴展，但如果下單流程同步等待第三方通知服務（寄信、推播、SMS，耗時 100–500 ms 以上），整個 `POST /api/orders` 的回應時間與可用性都會被非關鍵副作用綁死。本階段導入 **RabbitMQ** 與背景 **Notification Worker**，透過 **Durable Queue**、**Publisher Confirms**、**Manual Consumer ACK** 與 **Idempotent Deduplication** 拆開下單與通知，並以刻意在 ACK 前中斷 worker 的隔離實驗驗證重送與去重。
 

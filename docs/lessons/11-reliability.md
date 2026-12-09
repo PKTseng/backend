@@ -1,8 +1,20 @@
 # 階段 11 · 可靠性與高可用（Timeout、Retry + Jitter、Retry Budget、Circuit Breaker 與 SLO）
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[11-reliability.md](../architecture/11-reliability.md) · 實驗：[11-reliability.md](../experiments/11-reliability.md) · 面試題：[11-reliability.md](../interview/11-reliability.md) · ADR：[0011-resilience-primitives.md](../adr/0011-resilience-primitives.md)
-> - 對照程式碼（建議於 `stage-11` 檢視）：[`src/resilience.ts`](../../src/resilience.ts)（`CircuitBreaker`、`RetryBudget`、`fetchWithResilience`、`createResilientQuoteClient`）、[`src/api.ts`](../../src/api.ts)（`GET /products/:id/quote`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[11-reliability.md](../architecture/11-reliability.md)
+- 實驗：[11-reliability.md](../experiments/11-reliability.md)
+- 面試題：[11-reliability.md](../interview/11-reliability.md)
+- ADR：[0011-resilience-primitives.md](../adr/0011-resilience-primitives.md)
+
+**對照程式碼**（建議於 `stage-11` 檢視）
+- [`src/resilience.ts`](../../src/resilience.ts)：`CircuitBreaker`、`RetryBudget`、`fetchWithResilience`、`createResilientQuoteClient`
+- [`src/api.ts`](../../src/api.ts)：`GET /products/:id/quote`
+
+---
 
 讀完 [階段 10](10-outbox.md) 後，分散式寫入已具最終一致性，但在真實環境中，下游依賴（如運費試算、金流或庫存服務）不只會直接報錯，更常發生 **部分瞬斷（Brownout）**、**慢回應掛死（Hang）** 與 **重試風暴（Retry Storm）**。如果沒有 timeout，慢依賴會把連線池與事件迴圈拖垮；如果盲目固定重試，故障期間反而把流量放大 3–5 倍徹底壓垮下游。本階段在 [`src/resilience.ts`](../../src/resilience.ts) 實作雙層超時、AWS Full Jitter 指數退避、Retry Budget 與 Circuit Breaker，並以 SLI/SLO 量化改善效果。
 

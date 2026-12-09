@@ -1,8 +1,19 @@
 # 階段 2 · PostgreSQL、原生 SQL 與資料一致性
 
-> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
-> - 架構：[02-postgresql.md](../architecture/02-postgresql.md) · 實驗：[02-postgresql.md](../experiments/02-postgresql.md) · 面試題：本階段無獨立文件（見 [學習指南](../learning-guide.md) 階段 02） · ADR：[0002-postgresql-relational-storage.md](../adr/0002-postgresql-relational-storage.md)
-> - 對照程式碼（建議於 `stage-02` 檢視）：[`sql/migrations/001_initial.sql`](../../sql/migrations/001_initial.sql)（`users`、`products`、`inventory`、`orders`、`order_items`）、[`src/db.ts`](../../src/db.ts)（`localDatabaseUrl`、`openDatabase`）、[`experiments/stage-02-db.mjs`](../../experiments/stage-02-db.mjs)（`withLabSchema`、`tryWrite`、`measureConstraints`）
+## 本階段搭配檔案
+
+完整閱讀順序見 [學習指南](../learning-guide.md)。
+
+**搭配文件**
+- 架構：[02-postgresql.md](../architecture/02-postgresql.md)
+- 實驗：[02-postgresql.md](../experiments/02-postgresql.md)
+- 面試題：本階段無獨立文件（見 [學習指南](../learning-guide.md) 階段 02）
+- ADR：[0002-postgresql-relational-storage.md](../adr/0002-postgresql-relational-storage.md)
+
+**對照程式碼**（建議於 `stage-02` 檢視）
+- [`sql/migrations/001_initial.sql`](../../sql/migrations/001_initial.sql)：`users`、`products`、`inventory`、`orders`、`order_items`
+- [`src/db.ts`](../../src/db.ts)：`localDatabaseUrl`、`openDatabase`
+- [`experiments/stage-02-db.mjs`](../../experiments/stage-02-db.mjs)：`withLabSchema`、`tryWrite`、`measureConstraints`
 
 ## 前置知識與目的
 
