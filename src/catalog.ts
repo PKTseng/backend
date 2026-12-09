@@ -45,6 +45,37 @@ export async function listProducts(database: CatalogDatabase, afterId: number, l
   return { items, nextAfterId };
 }
 
+export async function getProduct(database: CatalogDatabase, id: number): Promise<Product | undefined> {
+  const { rows } = await database.query<Product>(`
+    SELECT p.id, p.sku, p.name, p.price_cents AS "priceCents",
+           COALESCE(i.available, 0) AS available
+    FROM products p
+    LEFT JOIN inventory i ON i.product_id = p.id
+    WHERE p.id = $1
+  `, [id]);
+  return rows[0];
+}
+
+export async function updateProductPrice(
+  database: CatalogDatabase,
+  id: number,
+  priceCents: number,
+): Promise<Product | undefined> {
+  const { rows } = await database.query<Product>(`
+    WITH updated AS (
+      UPDATE products
+      SET price_cents = $2
+      WHERE id = $1
+      RETURNING id, sku, name, price_cents
+    )
+    SELECT u.id, u.sku, u.name, u.price_cents AS "priceCents",
+           COALESCE(i.available, 0) AS available
+    FROM updated u
+    LEFT JOIN inventory i ON i.product_id = u.id
+  `, [id, priceCents]);
+  return rows[0];
+}
+
 export type OrderStatus = Order["status"];
 
 export async function listUserOrders(

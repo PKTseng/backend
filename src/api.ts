@@ -1,11 +1,14 @@
 import { Router } from "express";
 import { createAuthRouter, getAuthUser, requireAuth } from "./auth.js";
+import type { ProductCache } from "./cache.js";
 import {
   cancelOrder,
   createSingleItemOrder,
   getOrder,
+  getProduct,
   listProducts,
   listUserOrders,
+  updateProductPrice,
   type CatalogDatabase,
   type OrderStatus,
 } from "./catalog.js";
@@ -22,6 +25,10 @@ function isPositiveSqlInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_SQL_INTEGER;
 }
 
+function isNonnegativeSqlInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_SQL_INTEGER;
+}
+
 type AuthenticatedCreateOrder = { productId: number; quantity: number };
 
 function isAuthenticatedCreateOrder(value: unknown): value is AuthenticatedCreateOrder {
@@ -30,9 +37,20 @@ function isAuthenticatedCreateOrder(value: unknown): value is AuthenticatedCreat
   return isPositiveSqlInteger(order.productId) && isPositiveSqlInteger(order.quantity);
 }
 
-export function createApiRouter(database: CatalogDatabase) {
+function parsePriceUpdate(value: unknown): number | undefined {
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 1) return undefined;
+  const candidate = value as { priceCents?: unknown };
+  return isNonnegativeSqlInteger(candidate.priceCents) ? candidate.priceCents : undefined;
+}
+
+export type ApiOptions = {
+  productCache?: ProductCache;
+};
+
+export function createApiRouter(database: CatalogDatabase, options: ApiOptions = {}) {
   const router = Router();
   const authenticate = requireAuth(database);
+  const { productCache } = options;
 
   router.use("/auth", createAuthRouter(database));
 
@@ -44,6 +62,66 @@ export function createApiRouter(database: CatalogDatabase) {
       return;
     }
     res.json(await listProducts(database, afterId, limit));
+  });
+
+  router.get("/products/:id", async (req, res) => {
+    const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
+    if (id === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+
+    if (productCache) {
+      const cached = await productCache.get(id);
+      if (typeof cached === "string") {
+        res.setHeader("X-Cache", "HIT");
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.send(cached);
+        return;
+      }
+      const product = await getProduct(database, id);
+      if (!product) {
+        res.setHeader("X-Cache", cached === undefined ? "BYPASS" : "MISS");
+        res.status(404).json({ error: "not_found" });
+        return;
+      }
+      const serialized = JSON.stringify(product);
+      if (cached === null) {
+        await productCache.set(id, serialized);
+        res.setHeader("X-Cache", "MISS");
+      } else {
+        res.setHeader("X-Cache", "BYPASS");
+      }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.send(serialized);
+      return;
+    }
+
+    res.setHeader("X-Cache", "BYPASS");
+    const product = await getProduct(database, id);
+    if (!product) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    res.json(product);
+  });
+
+  router.patch("/products/:id", authenticate, requireJson, parseJsonBody, async (req, res) => {
+    const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
+    const priceCents = parsePriceUpdate(req.body);
+    if (id === undefined || priceCents === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+    const updated = await updateProductPrice(database, id, priceCents);
+    if (!updated) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (productCache) {
+      await productCache.invalidate(id);
+    }
+    res.json(updated);
   });
 
   router.get("/orders", authenticate, async (req, res) => {
@@ -106,6 +184,9 @@ export function createApiRouter(database: CatalogDatabase) {
       res.status(409).json({ error: "insufficient_inventory" });
       return;
     }
+    if (productCache) {
+      await productCache.invalidate(input.productId);
+    }
     res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
   });
 
@@ -128,6 +209,9 @@ export function createApiRouter(database: CatalogDatabase) {
     if (result.outcome === "not_cancellable") {
       res.status(409).json({ error: "order_not_cancellable" });
       return;
+    }
+    if (productCache) {
+      await Promise.all(result.order.items.map((item) => productCache.invalidate(item.productId)));
     }
     res.json(result.order);
   });

@@ -19,11 +19,14 @@
     "test:stage-05": "npm run build && node --test test/stage-05-concurrency.test.mjs",
     "experiment:stage-05": "npm run build && node experiments/stage-05-baseline.mjs && node experiments/stage-05-concurrency.mjs",
     "test:stage-06": "npm run build && node --test test/stage-06-indexing.test.mjs",
-    "experiment:stage-06": "npm run build && node experiments/stage-06-indexing.mjs"
+    "experiment:stage-06": "npm run build && node experiments/stage-06-indexing.mjs",
+    "test:stage-07": "npm run build && node --test test/stage-07-cache.test.mjs",
+    "experiment:stage-07": "npm run build && node experiments/stage-07-cache.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",

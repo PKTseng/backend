@@ -61,11 +61,11 @@
 
 ## 07 · 快取
 
-- **學什麼與為什麼**：認識 cache-aside、miss、TTL 和 invalidation，衡量加速熱門讀取與資料暫時陳舊之間的取捨。
-- **看程式碼**：從商品查詢追蹤 cache key、miss 時回源與回填，找出商品更新後刪除或更新快取的位置。
-- **操作與觀察**（命令隨階段發布）：以同一組商品請求比較資料庫直讀、冷快取及熱快取。更新商品後重讀，記錄命中率、p95、回源次數與陳舊持續時間。
-- **理解檢核**：逐步說明一次 miss 如何變成 hit，以及一次資料更新如何影響下一次讀取。
-- **面試題**：熱門快取一起過期時，資料庫會承受什麼負載？你如何量測並降低同時回源的風險？
+- **學什麼與為什麼**：認識 cache-aside、cold/warm cache、TTL、主動失效（`DEL`）與 Fail-Open 降級，衡量卸載資料庫讀取負載與陳舊資料視窗之間的取捨。
+- **看程式碼**：讀 [`src/cache.ts`](../src/cache.ts) 與 [`src/api.ts`](../src/api.ts) 的 `GET/PATCH /api/products/:id`，追蹤 `X-Cache` 標頭與下單／取消時的快取失效點。
+- **操作與觀察**：啟動 PostgreSQL 與 `scripts/stage-07-redis.ps1 start`，執行 `npm.cmd run test:stage-07` 與 `npm.cmd run experiment:stage-07`。觀察 300 次讀取的 DB 查詢數（300 → 0）、命中率（99.67%）、未失效陳舊視窗（1,730 ms）與 `PATCH` 立即失效（0 ms）。參考 [教學](lessons/07-caching.md)、[架構](architecture/07-caching.md) 與 [實驗](experiments/07-caching.md)。
+- **理解檢核**：逐步說明一次 `MISS` 如何變成 `HIT`，並比較「先寫 DB 再刪快取」與「先刪快取再寫 DB」在併發下的風險。
+- **面試題**：熱門快取一起過期時，資料庫會承受什麼負載？你如何量測並降低同時回源的風險？見 [完整題組](interview/07-caching.md)。
 - **原始資料**：[Redis EXPIRE](https://redis.io/docs/latest/commands/expire/)。
 
 ## 08 · 容器與水平擴展

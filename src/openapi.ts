@@ -35,7 +35,7 @@ const bearerSecurity = [{ bearerAuth: [] }];
 
 export const openApi = {
   openapi: "3.1.1",
-  info: { title: "System Design Lab API", version: "0.6.0" },
+  info: { title: "System Design Lab API", version: "0.7.0" },
   paths: {
     "/api/auth/register": {
       post: {
@@ -107,6 +107,45 @@ export const openApi = {
           },
         ],
         responses: { 200: jsonResponse("A page of products", schemaRef("ProductPage")), 400: invalidRequest, 500: internalError },
+      },
+    },
+    "/api/products/{id}": {
+      get: {
+        operationId: "getProduct",
+        summary: "Retrieve a single product with Redis cache-aside (X-Cache: HIT|MISS|BYPASS)",
+        parameters: [{ name: "id", in: "path", required: true, schema: positiveInteger }],
+        responses: {
+          200: jsonResponse("Product details", schemaRef("Product")),
+          400: invalidRequest,
+          404: errorResponse("Product does not exist", "not_found"),
+          500: internalError,
+        },
+      },
+      patch: {
+        operationId: "updateProductPrice",
+        summary: "Update product price in PostgreSQL and invalidate its Redis cache entry",
+        security: bearerSecurity,
+        parameters: [{ name: "id", in: "path", required: true, schema: positiveInteger }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["priceCents"],
+                properties: { priceCents: nonnegativeInteger },
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse("Updated product", schemaRef("Product")),
+          400: invalidRequest,
+          401: unauthorized,
+          404: errorResponse("Product does not exist", "not_found"),
+          500: internalError,
+        },
       },
     },
     "/api/orders": {

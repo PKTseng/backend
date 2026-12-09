@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
-import { createApiRouter } from "./api.js";
+import { createApiRouter, type ApiOptions } from "./api.js";
 import type { CatalogDatabase } from "./catalog.js";
 import { parseJsonBody, requireJson } from "./http-json.js";
 import { openApi } from "./openapi.js";
@@ -28,7 +28,7 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   }
 };
 
-export function createApp(database?: CatalogDatabase) {
+export function createApp(database?: CatalogDatabase, options?: ApiOptions) {
   const app = express();
 
   app.use((_req, res, next) => {
@@ -56,7 +56,7 @@ export function createApp(database?: CatalogDatabase) {
   );
 
   if (database) {
-    app.use("/api", createApiRouter(database));
+    app.use("/api", createApiRouter(database, options));
     app.get("/openapi.json", (_req, res) => res.json(openApi));
   }
 

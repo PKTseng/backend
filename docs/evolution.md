@@ -8,6 +8,7 @@
 | `stage-04` | 新增 `scrypt` 密碼雜湊、PostgreSQL opaque session 與訂單所有權隔離 | `src/auth.ts`、`src/api.ts`、`sql/migrations/002_auth.sql` | 匿名讀／冒充下單由 200／201 降至 401；跨帳號讀訂單由 200 降至 403；登出立即失效。 |
 | `stage-05` | 導入 `withTransaction`、條件式原子扣庫存、`FOR UPDATE` 取消訂單與 `40001` 重試 | `src/db.ts`、`src/catalog.ts`、`src/api.ts` | 2 併發×7 買 10 庫存：基準超賣 4 件（`201×2`），階段 5 零超賣（`201`+`409`）；10 併發×2 精準成交 5 筆剩 0。 |
 | `stage-06` | 新增 `orders` 複合索引與 CTE 分頁，導入 `EXPLAIN ANALYZE` 與 `k6` 壓測 | `sql/migrations/003_indexes.sql`、`src/catalog.ts`、`experiments/stage-06-indexing.mjs` | 50k 訂單 10 VU×5s：`Seq Scan` → `Index Only Scan`，p95 21.98 → 6.95 ms，吞吐 781 → 2295 req/s，寫入 2k 筆 +36.6%。 |
+| `stage-07` | 導入 Redis 8.8.1 商品 Cache-Aside、`X-Cache`、主動 `DEL` 與 Fail-Open 降級 | `src/cache.ts`、`src/api.ts`、`scripts/stage-07-redis.ps1` | 300 次熱讀：DB 查詢 300 → 0（命中率 99.67%），p95 2.08 → 1.70 ms；未失效陳舊視窗 1,730 ms vs `PATCH` 主動失效 0 ms。 |
 
 段內比較會控制變因。不同 URL、負載、樣本數及測量單位各自列出。吞吐量、延遲、成功率、資料正確性與快取命中率須按各自的實驗條件比較。
 
@@ -19,6 +20,7 @@ git diff stage-02 stage-03 -- src sql test experiments
 git diff stage-03 stage-04 -- src sql test experiments
 git diff stage-04 stage-05 -- src sql test experiments
 git diff stage-05 stage-06 -- src sql test experiments
+git diff stage-06 stage-07 -- src sql test experiments
 ~~~
 
 `git diff <上一個標籤> <下一個標籤> -- src sql test experiments` 比對兩階段的程式與實驗。切換及隔離準則見 [階段操作](stage-operations.md)，實作證據和學習進度見 [進度](progress.md)。
