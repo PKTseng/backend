@@ -34,11 +34,11 @@
 
 ## 04 · 身分與存取控制
 
-- **學什麼與為什麼**：理解 authentication、authorization、password hashing、session 或 token 及資源所有權。知道請求者身分後，服務還需要判斷可讀寫的資料。
-- **看程式碼**：循登入驗證、身分建立、身分檢查到訂單查詢條件，找出密碼雜湊及 ownership 的判斷位置。
-- **操作與觀察**（命令隨階段發布）：以範例帳號操作登出、登入、讀取自己的訂單及讀取他人的範例訂單。比較隔離基準與正式範例的 401、403、成功回應及回傳資料。
-- **理解檢核**：寫出匿名、登入者本人和另一使用者的預期回應，解釋在哪一層做出各判斷。
-- **面試題**：伺服器端 session 與 bearer token 在撤銷、跨實例驗證及遭竊後影響上各有什麼代價？
+- **學什麼與為什麼**：理解 authentication、authorization、password hashing（`scrypt`）、opaque session token 及資源所有權。知道請求者身分後，服務還需要判斷可讀寫的資料。
+- **看程式碼**：讀 [認證模組](../src/auth.ts)、[受保護路由](../src/api.ts) 與 [session migration](../sql/migrations/002_auth.sql)，追一次登入、`requireAuth` 與訂單 `userId` 比對。
+- **操作與觀察**：套用 migration 後執行 `npm.cmd run test:stage-04` 與 `npm.cmd run experiment:stage-04`。對照基準與階段 4 的 `401`、`403`、`200`、登出撤銷及資料庫訂單數。參考 [教學](lessons/04-auth-and-access-control.md)、[架構](architecture/04-auth-and-access-control.md) 與 [實驗](experiments/04-auth-and-access-control.md)。
+- **理解檢核**：寫出匿名、登入者本人和另一使用者的預期回應，解釋為何密碼用 `scrypt` 而 session token 用 `SHA-256`。
+- **面試題**：伺服器端 session 與 bearer JWT 在撤銷、跨實例驗證及遭竊後影響上各有什麼代價？見 [完整題組](interview/04-auth-and-access-control.md)。
 - **原始資料**：[Node.js Crypto](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback)、[RFC 9110 HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)。
 
 ## 05 · 併發與資料一致性

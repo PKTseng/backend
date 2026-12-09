@@ -1,5 +1,12 @@
 import { Router } from "express";
-import { createSingleItemOrder, getOrder, listProducts, type CatalogDatabase, type CreateOrder } from "./catalog.js";
+import { createAuthRouter, getAuthUser, requireAuth } from "./auth.js";
+import {
+  createSingleItemOrder,
+  getOrder,
+  listProducts,
+  listUserOrders,
+  type CatalogDatabase,
+} from "./catalog.js";
 import { parseJsonBody, requireJson } from "./http-json.js";
 import { DEFAULT_PRODUCT_LIMIT, MAX_PRODUCT_LIMIT, MAX_SQL_INTEGER } from "./openapi.js";
 
@@ -13,14 +20,19 @@ function isPositiveSqlInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_SQL_INTEGER;
 }
 
-function isCreateOrder(value: unknown): value is CreateOrder {
-  if (typeof value !== "object" || value === null || Object.keys(value).length !== 3) return false;
-  const order = value as Partial<Record<keyof CreateOrder, unknown>>;
-  return isPositiveSqlInteger(order.userId) && isPositiveSqlInteger(order.productId) && isPositiveSqlInteger(order.quantity);
+type AuthenticatedCreateOrder = { productId: number; quantity: number };
+
+function isAuthenticatedCreateOrder(value: unknown): value is AuthenticatedCreateOrder {
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 2) return false;
+  const order = value as Partial<Record<keyof AuthenticatedCreateOrder, unknown>>;
+  return isPositiveSqlInteger(order.productId) && isPositiveSqlInteger(order.quantity);
 }
 
 export function createApiRouter(database: CatalogDatabase) {
   const router = Router();
+  const authenticate = requireAuth(database);
+
+  router.use("/auth", createAuthRouter(database));
 
   router.get("/products", async (req, res) => {
     const limit = parseInteger(req.query.limit ?? String(DEFAULT_PRODUCT_LIMIT), 1, MAX_PRODUCT_LIMIT);
@@ -32,7 +44,18 @@ export function createApiRouter(database: CatalogDatabase) {
     res.json(await listProducts(database, afterId, limit));
   });
 
-  router.get("/orders/:id", async (req, res) => {
+  router.get("/orders", authenticate, async (req, res) => {
+    const limit = parseInteger(req.query.limit ?? String(DEFAULT_PRODUCT_LIMIT), 1, MAX_PRODUCT_LIMIT);
+    const afterId = parseInteger(req.query.afterId ?? "0", 0, MAX_SQL_INTEGER);
+    if (limit === undefined || afterId === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+    const authUser = getAuthUser(res);
+    res.json(await listUserOrders(database, authUser.id, afterId, limit));
+  });
+
+  router.get("/orders/:id", authenticate, async (req, res) => {
     const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
     if (id === undefined) {
       res.status(400).json({ error: "invalid_request" });
@@ -43,16 +66,26 @@ export function createApiRouter(database: CatalogDatabase) {
       res.status(404).json({ error: "not_found" });
       return;
     }
+    const authUser = getAuthUser(res);
+    if (order.userId !== authUser.id) {
+      res.status(403).json({ error: "forbidden" });
+      return;
+    }
     res.json(order);
   });
 
-  router.post("/orders", requireJson, parseJsonBody, async (req, res) => {
+  router.post("/orders", authenticate, requireJson, parseJsonBody, async (req, res) => {
     const input: unknown = req.body;
-    if (!isCreateOrder(input)) {
+    if (!isAuthenticatedCreateOrder(input)) {
       res.status(400).json({ error: "invalid_request" });
       return;
     }
-    const order = await createSingleItemOrder(database, input);
+    const authUser = getAuthUser(res);
+    const order = await createSingleItemOrder(database, {
+      userId: authUser.id,
+      productId: input.productId,
+      quantity: input.quantity,
+    });
     if (!order) {
       res.status(404).json({ error: "not_found" });
       return;

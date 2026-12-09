@@ -27,13 +27,68 @@ function errorResponse(description: string, code: string) {
 }
 
 const invalidRequest = errorResponse("Invalid path, query or JSON body", "invalid_request");
+const unauthorized = errorResponse("Missing, invalid or expired bearer token", "unauthorized");
+const forbidden = errorResponse("Authenticated user does not own this resource", "forbidden");
 const internalError = errorResponse("An unexpected server error occurred", "internal_error");
 const orderCreated = jsonResponse("Order created", schemaRef("Order"));
+const bearerSecurity = [{ bearerAuth: [] }];
 
 export const openApi = {
   openapi: "3.1.1",
-  info: { title: "System Design Lab API", version: "0.3.0" },
+  info: { title: "System Design Lab API", version: "0.4.0" },
   paths: {
+    "/api/auth/register": {
+      post: {
+        operationId: "registerUser",
+        summary: "Register a local lab user with an scrypt-hashed password",
+        requestBody: { required: true, content: { "application/json": { schema: schemaRef("Credentials") } } },
+        responses: {
+          201: jsonResponse("Registered user", schemaRef("AuthUser")),
+          400: invalidRequest,
+          409: errorResponse("Email is already registered", "email_taken"),
+          413: errorResponse("JSON body exceeds 16 KiB", "payload_too_large"),
+          415: errorResponse("Unsupported media type, charset or content encoding", "unsupported_media_type"),
+          500: internalError,
+        },
+      },
+    },
+    "/api/auth/login": {
+      post: {
+        operationId: "loginUser",
+        summary: "Authenticate with email and password to obtain an opaque session bearer token",
+        requestBody: { required: true, content: { "application/json": { schema: schemaRef("Credentials") } } },
+        responses: {
+          200: jsonResponse("Session established", schemaRef("LoginResponse")),
+          400: invalidRequest,
+          401: errorResponse("Invalid email or password", "invalid_credentials"),
+          500: internalError,
+        },
+      },
+    },
+    "/api/auth/me": {
+      get: {
+        operationId: "getCurrentUser",
+        summary: "Return the authenticated user for the supplied bearer token",
+        security: bearerSecurity,
+        responses: {
+          200: jsonResponse("Authenticated user", schemaRef("AuthUser")),
+          401: unauthorized,
+          500: internalError,
+        },
+      },
+    },
+    "/api/auth/logout": {
+      post: {
+        operationId: "logoutUser",
+        summary: "Revoke the current bearer session token",
+        security: bearerSecurity,
+        responses: {
+          204: { description: "Session revoked" },
+          401: unauthorized,
+          500: internalError,
+        },
+      },
+    },
     "/api/products": {
       get: {
         operationId: "listProducts",
@@ -54,24 +109,35 @@ export const openApi = {
         responses: { 200: jsonResponse("A page of products", schemaRef("ProductPage")), 400: invalidRequest, 500: internalError },
       },
     },
-    "/api/orders/{id}": {
+    "/api/orders": {
       get: {
-        operationId: "getOrder",
-        summary: "Retrieve an order by ID",
-        parameters: [{ name: "id", in: "path", required: true, schema: positiveInteger }],
+        operationId: "listMyOrders",
+        summary: "List orders owned by the authenticated user",
+        security: bearerSecurity,
+        parameters: [
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: MAX_PRODUCT_LIMIT, default: DEFAULT_PRODUCT_LIMIT },
+          },
+          {
+            name: "afterId",
+            in: "query",
+            schema: { ...nonnegativeInteger, default: 0 },
+          },
+        ],
         responses: {
-          200: jsonResponse("The requested order", schemaRef("Order")),
+          200: jsonResponse("A page of the caller's orders", schemaRef("OrderPage")),
           400: invalidRequest,
-          404: errorResponse("Order does not exist", "not_found"),
+          401: unauthorized,
           500: internalError,
         },
       },
-    },
-    "/api/orders": {
       post: {
         operationId: "createOrder",
-        summary: "Create an order containing one product",
-        description: "Uses the current product price and leaves inventory unchanged.",
+        summary: "Create an order for the authenticated user",
+        description: "Derives userId from the authenticated session, snapshots current product price, and leaves inventory unchanged until Stage 05.",
+        security: bearerSecurity,
         requestBody: { required: true, content: { "application/json": { schema: schemaRef("CreateOrder") } } },
         responses: {
           201: {
@@ -79,16 +145,65 @@ export const openApi = {
             headers: { ...orderCreated.headers, Location: { description: "Relative URL of the order", schema: { type: "string" } } },
           },
           400: invalidRequest,
-          404: errorResponse("User or product does not exist", "not_found"),
+          401: unauthorized,
+          404: errorResponse("Product does not exist", "not_found"),
           413: errorResponse("JSON body exceeds 16 KiB", "payload_too_large"),
           415: errorResponse("Unsupported media type, charset or content encoding", "unsupported_media_type"),
           500: internalError,
         },
       },
     },
+    "/api/orders/{id}": {
+      get: {
+        operationId: "getOrder",
+        summary: "Retrieve an order owned by the authenticated user",
+        security: bearerSecurity,
+        parameters: [{ name: "id", in: "path", required: true, schema: positiveInteger }],
+        responses: {
+          200: jsonResponse("The requested order", schemaRef("Order")),
+          400: invalidRequest,
+          401: unauthorized,
+          403: forbidden,
+          404: errorResponse("Order does not exist", "not_found"),
+          500: internalError,
+        },
+      },
+    },
   },
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        description: "Opaque server-side session token returned by POST /api/auth/login",
+      },
+    },
     schemas: {
+      Credentials: {
+        type: "object",
+        additionalProperties: false,
+        required: ["email", "password"],
+        properties: {
+          email: { type: "string", format: "email" },
+          password: { type: "string", minLength: 8, maxLength: 128 },
+        },
+      },
+      AuthUser: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "email"],
+        properties: { id: positiveInteger, email: { type: "string" } },
+      },
+      LoginResponse: {
+        type: "object",
+        additionalProperties: false,
+        required: ["token", "expiresAt", "user"],
+        properties: {
+          token: { type: "string" },
+          expiresAt: { type: "string", format: "date-time" },
+          user: schemaRef("AuthUser"),
+        },
+      },
       Product: {
         type: "object",
         additionalProperties: false,
@@ -121,6 +236,15 @@ export const openApi = {
           items: { type: "array", items: schemaRef("OrderItem") },
         },
       },
+      OrderPage: {
+        type: "object",
+        additionalProperties: false,
+        required: ["items", "nextAfterId"],
+        properties: {
+          items: { type: "array", items: schemaRef("Order"), maxItems: MAX_PRODUCT_LIMIT },
+          nextAfterId: { ...positiveInteger, type: ["integer", "null"] },
+        },
+      },
       OrderItem: {
         type: "object",
         additionalProperties: false,
@@ -130,8 +254,8 @@ export const openApi = {
       CreateOrder: {
         type: "object",
         additionalProperties: false,
-        required: ["userId", "productId", "quantity"],
-        properties: { userId: positiveInteger, productId: positiveInteger, quantity: positiveInteger },
+        required: ["productId", "quantity"],
+        properties: { productId: positiveInteger, quantity: positiveInteger },
       },
     },
   },

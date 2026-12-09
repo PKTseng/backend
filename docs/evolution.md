@@ -5,6 +5,7 @@
 | `stage-01` | 單一 Node.js / Express HTTP 程序 | `src/app.ts`、`src/server.ts` | 每組 15 次的 Event Loop 實驗。同步忙等時 `/health` p95 151.60 ms，非阻塞等待 1.40 ms。 |
 | `stage-02` | 新增 PostgreSQL 與 pg SQL 路徑，HTTP 介面沿用 | `src/db.ts`、`sql/migrations/001_initial.sql` | 每類 1 筆，三類錯誤輸入的落地數皆從 1 降到 0。 |
 | `stage-03` | Express 接商品與訂單 SQL，提供 OpenAPI | `src/api.ts`、`src/catalog.ts`、`src/openapi.ts` | 5 組 HTTP 請求，基準全部 404，實作後為 200、200、201、400、200。 |
+| `stage-04` | 新增 `scrypt` 密碼雜湊、PostgreSQL opaque session 與訂單所有權隔離 | `src/auth.ts`、`src/api.ts`、`sql/migrations/002_auth.sql` | 匿名讀／冒充下單由 200／201 降至 401；跨帳號讀訂單由 200 降至 403；登出立即失效。 |
 
 段內比較會控制變因。不同 URL、負載、樣本數及測量單位各自列出。吞吐量、延遲、成功率、資料正確性與快取命中率須按各自的實驗條件比較。
 
@@ -13,6 +14,7 @@ git tag --list 'stage-*' --sort=version:refname
 git show --stat stage-01
 git diff stage-01 stage-02 -- src sql test experiments
 git diff stage-02 stage-03 -- src sql test experiments
+git diff stage-03 stage-04 -- src sql test experiments
 ~~~
 
 `git diff <上一個標籤> <下一個標籤> -- src sql test experiments` 比對兩階段的程式與實驗。切換及隔離準則見 [階段操作](stage-operations.md)，實作證據和學習進度見 [進度](progress.md)。

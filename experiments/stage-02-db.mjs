@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { openDatabase, localDatabaseUrl } from "../dist/db.js";
 
-const initialSchema = new URL("../sql/migrations/001_initial.sql", import.meta.url);
+const migrationsDir = new URL("../sql/migrations/", import.meta.url);
 const sampleData = new URL("../sql/stage-02-seed.sql", import.meta.url);
 
 export async function withLabSchema(run, stage = "02") {
@@ -14,6 +14,7 @@ export async function withLabSchema(run, stage = "02") {
     throw new Error(`Stage ${stage} experiments require a loopback DATABASE_URL without query options`);
   }
 
+  const migrationFiles = (await readdir(migrationsDir)).filter((f) => f.endsWith(".sql")).sort();
   const pool = openDatabase(url.href);
   try {
     const client = await pool.connect();
@@ -22,7 +23,9 @@ export async function withLabSchema(run, stage = "02") {
       const schema = `stage_${stage}_` + randomUUID().replaceAll("-", "");
       await client.query("CREATE SCHEMA " + schema);
       await client.query("SET LOCAL search_path TO " + schema);
-      await client.query(await readFile(initialSchema, "utf8"));
+      for (const file of migrationFiles) {
+        await client.query(await readFile(new URL(file, migrationsDir), "utf8"));
+      }
       await client.query(await readFile(sampleData, "utf8"));
       return await run(client);
     } finally {

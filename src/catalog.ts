@@ -34,6 +34,26 @@ export async function listProducts(database: CatalogDatabase, afterId: number, l
   return { items, nextAfterId };
 }
 
+export async function listUserOrders(database: CatalogDatabase, userId: number, afterId: number, limit: number) {
+  const { rows } = await database.query<Order>(`
+    SELECT o.id, o.user_id AS "userId", o.status,
+           COALESCE(
+             json_agg(json_build_object(
+               'productId', i.product_id, 'quantity', i.quantity, 'unitPriceCents', i.unit_price_cents
+             ) ORDER BY i.product_id) FILTER (WHERE i.product_id IS NOT NULL), '[]'::json
+           ) AS items
+    FROM orders o
+    LEFT JOIN order_items i ON i.order_id = o.id
+    WHERE o.user_id = $1 AND o.id > $2
+    GROUP BY o.id
+    ORDER BY o.id
+    LIMIT $3
+  `, [userId, afterId, limit + 1]);
+  const items = rows.slice(0, limit);
+  const nextAfterId = rows.length > limit ? items[items.length - 1].id : null;
+  return { items, nextAfterId };
+}
+
 export async function getOrder(database: CatalogDatabase, id: number) {
   const { rows } = await database.query<Order>(`
     SELECT o.id, o.user_id AS "userId", o.status,
