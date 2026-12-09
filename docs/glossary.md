@@ -19,5 +19,13 @@
 | Asynchronous I/O | 非同步輸入／輸出 | 發出 I/O 後可處理其他工作，等待完成通知後再接續。 |
 | Blocking / Non-blocking | 阻塞／非阻塞 | 觀察等待期間主 JavaScript thread 是否能服務其他請求。 |
 | p50 / p95 | 第 50／95 百分位數 | 將延遲樣本排序後的兩個位置。本實驗用 nearest-rank。 |
+| Keyset Pagination | 游標分頁 | 以索引排序鍵（如 `id > afterId`）取得下一頁，避免 `OFFSET` 跳行與深頁掃描。 |
+| Authentication / Authorization | 身分驗證／權限控管 | AuthN 確認請求者身分，AuthZ 檢查其對特定資源（如訂單）的讀寫權限。 |
+| IDOR / BOLA | 不安全直接物件參考 | 未檢查資源所有權，導致透過猜測 ID 讀寫他人資料。 |
+| Opaque Session Token | 不透明工作階段權杖 | 伺服器端核發的高熵隨機 token，資料庫僅存其 SHA-256 雜湊，登出即刻失效。 |
+| Lost Update | 遺失更新 | 兩併發交易讀到同一舊值後各自覆寫，造成後寫覆蓋前寫與超賣。 |
+| Conditional Atomic `UPDATE` | 條件式原子更新 | 將庫存檢查寫進 `WHERE available >= $2`，靠資料庫列鎖與重估防止超賣。 |
+| `SELECT ... FOR UPDATE` | 悲觀列鎖 | 讀取並鎖定目標列至交易結束，阻擋其他交易併發修改或重複取消。 |
+| Isolation Level | 交易隔離層級 | 控制併發交易彼此可見的資料狀態（`READ COMMITTED`、`REPEATABLE READ`、`SERIALIZABLE`）。 |
 
 [HTTP 語義](https://www.rfc-editor.org/rfc/rfc9110.html) · [HTTP/1.1 訊息](https://www.rfc-editor.org/rfc/rfc9112.html) · [Node.js Net](https://nodejs.org/api/net.html) · [Node.js Event Loop](https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick)

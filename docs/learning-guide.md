@@ -43,11 +43,11 @@
 
 ## 05 · 併發與資料一致性
 
-- **學什麼與為什麼**：認識 atomic update、transaction、isolation、lock 和 rollback，避免並行下單破壞訂單與庫存 invariant。
-- **看程式碼**：讀扣庫存 SQL、交易邊界和錯誤清理路徑，確認同一交易使用同一個 database client。
-- **操作與觀察**（命令隨階段發布）：開兩個 SQL session 或用實驗入口並行下單。比較基準和交易版的等候、成功數、剩餘庫存與回滾後資料。
-- **理解檢核**：畫出兩個請求讀取同一庫存的時間線，標出會阻止超賣的操作及失敗的請求得到的結果。
-- **面試題**：你會用條件式 `UPDATE`、列鎖或 Serializable isolation 嗎？如何處理等待、回滾及重試成本？
+- **學什麼與為什麼**：認識 atomic update、transaction、isolation、lock（`FOR UPDATE`）、rollback 與 `40001` 重試，避免並行下單超賣或重複取消補庫存。
+- **看程式碼**：讀 [`src/db.ts`](../src/db.ts) 的 `withTransaction` 與 [`src/catalog.ts`](../src/catalog.ts) 的 `createSingleItemOrder`／`cancelOrder`，確認單一 `PoolClient` 交易邊界與條件式 `UPDATE`。
+- **操作與觀察**：執行 `npm.cmd run test:stage-05` 與 `npm.cmd run experiment:stage-05`，對照基準（2 併發買 7 賣出 14 件、超賣 4 件）與階段 5（`201`/`409` 零超賣、10 併發精準成交 5 筆、雙取消不重複補庫存）。參考 [教學](lessons/05-concurrency.md)、[架構](architecture/05-concurrency.md) 與 [實驗](experiments/05-concurrency.md)。
+- **理解檢核**：畫出兩個請求同時搶 10 件庫存的時間線，標出 PostgreSQL `READ COMMITTED` 列鎖與 `WHERE available >= $2` 重估發生的位置。
+- **面試題**：你會用條件式 `UPDATE`、列鎖或 `SERIALIZABLE` isolation 嗎？如何處理等待、回滾及重試成本？見 [完整題組](interview/05-concurrency.md)。
 - **原始資料**：[PostgreSQL Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html)。
 
 ## 06 · 效能與索引

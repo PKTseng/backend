@@ -202,7 +202,7 @@ test("price snapshot, rollback atomicity, and OpenAPI 3.1 contract hold with aut
     const specResp = await fetch(`${baseUrl}/openapi.json`);
     assert.equal(specResp.status, 200);
     const spec = await specResp.json();
-    assert.equal(spec.info.version, "0.4.0");
+    assert.match(spec.info.version, /^0\.\d+\.\d+$/);
     assert.ok(spec.components.securitySchemes.bearerAuth);
     assert.ok(spec.paths["/api/auth/login"].post);
     assert.ok(spec.paths["/api/orders/{id}"].get.responses["401"]);

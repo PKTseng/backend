@@ -35,7 +35,7 @@ const bearerSecurity = [{ bearerAuth: [] }];
 
 export const openApi = {
   openapi: "3.1.1",
-  info: { title: "System Design Lab API", version: "0.4.0" },
+  info: { title: "System Design Lab API", version: "0.5.0" },
   paths: {
     "/api/auth/register": {
       post: {
@@ -135,8 +135,8 @@ export const openApi = {
       },
       post: {
         operationId: "createOrder",
-        summary: "Create an order for the authenticated user",
-        description: "Derives userId from the authenticated session, snapshots current product price, and leaves inventory unchanged until Stage 05.",
+        summary: "Create an order and atomically reserve inventory in a single transaction",
+        description: "Derives userId from the authenticated session, atomically decrements inventory via conditional UPDATE, and snapshots current product price.",
         security: bearerSecurity,
         requestBody: { required: true, content: { "application/json": { schema: schemaRef("CreateOrder") } } },
         responses: {
@@ -147,6 +147,7 @@ export const openApi = {
           400: invalidRequest,
           401: unauthorized,
           404: errorResponse("Product does not exist", "not_found"),
+          409: errorResponse("Available inventory is lower than requested quantity", "insufficient_inventory"),
           413: errorResponse("JSON body exceeds 16 KiB", "payload_too_large"),
           415: errorResponse("Unsupported media type, charset or content encoding", "unsupported_media_type"),
           500: internalError,
@@ -165,6 +166,23 @@ export const openApi = {
           401: unauthorized,
           403: forbidden,
           404: errorResponse("Order does not exist", "not_found"),
+          500: internalError,
+        },
+      },
+    },
+    "/api/orders/{id}/cancel": {
+      post: {
+        operationId: "cancelOrder",
+        summary: "Cancel a pending order owned by the authenticated user and restore inventory",
+        security: bearerSecurity,
+        parameters: [{ name: "id", in: "path", required: true, schema: positiveInteger }],
+        responses: {
+          200: jsonResponse("Cancelled order", schemaRef("Order")),
+          400: invalidRequest,
+          401: unauthorized,
+          403: forbidden,
+          404: errorResponse("Order does not exist", "not_found"),
+          409: errorResponse("Order is already cancelled or paid", "order_not_cancellable"),
           500: internalError,
         },
       },

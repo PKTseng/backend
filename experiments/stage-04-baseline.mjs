@@ -21,12 +21,12 @@ function createUnprotectedBaselineApp(database) {
 
   app.post("/api/orders", requireJson, parseJsonBody, async (req, res) => {
     const { userId, productId, quantity } = req.body ?? {};
-    const order = await createSingleItemOrder(database, { userId, productId, quantity });
-    if (!order) {
-      res.status(404).json({ error: "not_found" });
+    const result = await createSingleItemOrder(database, { userId, productId, quantity });
+    if (result.outcome !== "created") {
+      res.status(result.outcome === "insufficient_inventory" ? 409 : 404).json({ error: result.outcome });
       return;
     }
-    res.location(`/api/orders/${order.id}`).status(201).json(order);
+    res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
   });
 
   return app;

@@ -15,7 +15,9 @@
     "test:stage-02": "npm run build && node --test test/stage-02-db.test.mjs",
     "experiment:stage-02": "npm run build && node experiments/stage-02-baseline.mjs && node experiments/stage-02-constraints.mjs",
     "test:stage-04": "npm run build && node --test test/stage-04-auth.test.mjs",
-    "experiment:stage-04": "npm run build && node experiments/stage-04-baseline.mjs && node experiments/stage-04-auth.mjs"
+    "experiment:stage-04": "npm run build && node experiments/stage-04-baseline.mjs && node experiments/stage-04-auth.mjs",
+    "test:stage-05": "npm run build && node --test test/stage-05-concurrency.test.mjs",
+    "experiment:stage-05": "npm run build && node experiments/stage-05-baseline.mjs && node experiments/stage-05-concurrency.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

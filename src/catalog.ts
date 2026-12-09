@@ -1,8 +1,8 @@
-import type { Pool } from "pg";
+import { withTransaction, type Database } from "./db.js";
 
-export type CatalogDatabase = Pick<Pool, "query">;
+export type CatalogDatabase = Database;
 
-type Product = {
+export type Product = {
   id: number;
   sku: string;
   name: string;
@@ -10,7 +10,7 @@ type Product = {
   available: number;
 };
 
-type Order = {
+export type Order = {
   id: number;
   userId: number;
   status: "pending" | "paid" | "cancelled";
@@ -18,6 +18,17 @@ type Order = {
 };
 
 export type CreateOrder = { userId: number; productId: number; quantity: number };
+
+export type CreateOrderResult =
+  | { outcome: "created"; order: Order }
+  | { outcome: "not_found" }
+  | { outcome: "insufficient_inventory" };
+
+export type CancelOrderResult =
+  | { outcome: "cancelled"; order: Order }
+  | { outcome: "not_found" }
+  | { outcome: "forbidden" }
+  | { outcome: "not_cancellable" };
 
 export async function listProducts(database: CatalogDatabase, afterId: number, limit: number) {
   const { rows } = await database.query<Product>(`
@@ -70,27 +81,105 @@ export async function getOrder(database: CatalogDatabase, id: number) {
   return rows[0];
 }
 
-export async function createSingleItemOrder(database: CatalogDatabase, input: CreateOrder) {
-  const { rows } = await database.query<Order>(`
-    WITH candidate AS (
-      SELECT u.id AS user_id, p.id AS product_id, p.price_cents
-      FROM users u CROSS JOIN products p
-      WHERE u.id = $1 AND p.id = $2
-    ), inserted_order AS (
-      INSERT INTO orders (user_id)
-      SELECT user_id FROM candidate
-      RETURNING id, user_id, status
-    ), inserted_item AS (
-      INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
-      SELECT o.id, c.product_id, $3, c.price_cents
-      FROM inserted_order o CROSS JOIN candidate c
-      RETURNING order_id, product_id, quantity, unit_price_cents
-    )
-    SELECT o.id, o.user_id AS "userId", o.status,
-           json_build_array(json_build_object(
-             'productId', i.product_id, 'quantity', i.quantity, 'unitPriceCents', i.unit_price_cents
-           )) AS items
-    FROM inserted_order o JOIN inserted_item i ON i.order_id = o.id
-  `, [input.userId, input.productId, input.quantity]);
-  return rows[0];
+export async function createSingleItemOrder(
+  database: CatalogDatabase,
+  input: CreateOrder,
+): Promise<CreateOrderResult> {
+  return withTransaction(database, async (tx) => {
+    const { rows: products } = await tx.query<{ id: number; priceCents: number }>(
+      `SELECT id, price_cents AS "priceCents" FROM products WHERE id = $1`,
+      [input.productId],
+    );
+    const product = products[0];
+    if (!product) {
+      return { outcome: "not_found" };
+    }
+
+    const { rows: updated } = await tx.query<{ available: number }>(
+      `UPDATE inventory
+       SET available = available - $2
+       WHERE product_id = $1 AND available >= $2
+       RETURNING available`,
+      [input.productId, input.quantity],
+    );
+    if (updated.length === 0) {
+      return { outcome: "insufficient_inventory" };
+    }
+
+    const { rows: insertedOrders } = await tx.query<{ id: number; userId: number; status: Order["status"] }>(
+      `INSERT INTO orders (user_id) VALUES ($1) RETURNING id, user_id AS "userId", status`,
+      [input.userId],
+    );
+    const createdOrder = insertedOrders[0];
+
+    const { rows: insertedItems } = await tx.query<{ productId: number; quantity: number; unitPriceCents: number }>(
+      `INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
+       VALUES ($1, $2, $3, $4)
+       RETURNING product_id AS "productId", quantity, unit_price_cents AS "unitPriceCents"`,
+      [createdOrder.id, input.productId, input.quantity, product.priceCents],
+    );
+
+    return {
+      outcome: "created",
+      order: {
+        id: createdOrder.id,
+        userId: createdOrder.userId,
+        status: createdOrder.status,
+        items: insertedItems,
+      },
+    };
+  });
+}
+
+export async function cancelOrder(
+  database: CatalogDatabase,
+  orderId: number,
+  userId: number,
+): Promise<CancelOrderResult> {
+  return withTransaction(database, async (tx) => {
+    const { rows: locked } = await tx.query<{ id: number; userId: number; status: Order["status"] }>(
+      `SELECT id, user_id AS "userId", status
+       FROM orders
+       WHERE id = $1
+       FOR UPDATE`,
+      [orderId],
+    );
+    const order = locked[0];
+    if (!order) {
+      return { outcome: "not_found" };
+    }
+    if (order.userId !== userId) {
+      return { outcome: "forbidden" };
+    }
+    if (order.status !== "pending") {
+      return { outcome: "not_cancellable" };
+    }
+
+    await tx.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [orderId]);
+
+    const { rows: items } = await tx.query<{ productId: number; quantity: number; unitPriceCents: number }>(
+      `SELECT product_id AS "productId", quantity, unit_price_cents AS "unitPriceCents"
+       FROM order_items
+       WHERE order_id = $1
+       ORDER BY product_id`,
+      [orderId],
+    );
+
+    for (const item of items) {
+      await tx.query(
+        `UPDATE inventory SET available = available + $2 WHERE product_id = $1`,
+        [item.productId, item.quantity],
+      );
+    }
+
+    return {
+      outcome: "cancelled",
+      order: {
+        id: order.id,
+        userId: order.userId,
+        status: "cancelled",
+        items,
+      },
+    };
+  });
 }

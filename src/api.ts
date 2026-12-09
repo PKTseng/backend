@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createAuthRouter, getAuthUser, requireAuth } from "./auth.js";
 import {
+  cancelOrder,
   createSingleItemOrder,
   getOrder,
   listProducts,
@@ -81,16 +82,43 @@ export function createApiRouter(database: CatalogDatabase) {
       return;
     }
     const authUser = getAuthUser(res);
-    const order = await createSingleItemOrder(database, {
+    const result = await createSingleItemOrder(database, {
       userId: authUser.id,
       productId: input.productId,
       quantity: input.quantity,
     });
-    if (!order) {
+    if (result.outcome === "not_found") {
       res.status(404).json({ error: "not_found" });
       return;
     }
-    res.location(`/api/orders/${order.id}`).status(201).json(order);
+    if (result.outcome === "insufficient_inventory") {
+      res.status(409).json({ error: "insufficient_inventory" });
+      return;
+    }
+    res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
+  });
+
+  router.post("/orders/:id/cancel", authenticate, async (req, res) => {
+    const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
+    if (id === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+    const authUser = getAuthUser(res);
+    const result = await cancelOrder(database, id, authUser.id);
+    if (result.outcome === "not_found") {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (result.outcome === "forbidden") {
+      res.status(403).json({ error: "forbidden" });
+      return;
+    }
+    if (result.outcome === "not_cancellable") {
+      res.status(409).json({ error: "order_not_cancellable" });
+      return;
+    }
+    res.json(result.order);
   });
 
   return router;

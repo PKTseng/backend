@@ -3,7 +3,7 @@ import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
 
 const host = "127.0.0.1";
-const port = Number(process.env.PORT ?? 3004);
+const port = Number(process.env.PORT ?? 3005);
 const database = openDatabase();
 const server = createServer(createApp(database));
 
