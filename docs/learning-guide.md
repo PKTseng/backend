@@ -52,11 +52,11 @@
 
 ## 06 · 效能與索引
 
-- **學什麼與為什麼**：用執行計畫、p95、吞吐量及錯誤率辨認慢查詢。索引需要儲存與寫入成本，應以代表性 workload 評估。
-- **看程式碼**：定位受測 SQL 的篩選和排序、索引 migration、資料產生器與負載腳本的請求組合。
-- **操作與觀察**（命令隨階段發布）：固定資料量、暖身和負載，用 `EXPLAIN ANALYZE` 與 k6 比較索引前後的執行計畫、查詢時間、p95、吞吐量與錯誤率。
-- **理解檢核**：由 plan 及實測解釋改變出現在哪一個步驟，並指出至少一個會影響結果的變因。
-- **面試題**：為何加索引後 PostgreSQL 仍可能做 sequential scan？你會先查哪些資料和計畫統計？
+- **學什麼與為什麼**：用 `EXPLAIN (ANALYZE, BUFFERS)`、p95、吞吐量及錯誤率辨認慢查詢。複合 B-Tree 索引大幅加速讀取，但會增加儲存與寫入成本，須以代表性 workload 權衡。
+- **看程式碼**：讀 [`sql/migrations/003_indexes.sql`](../sql/migrations/003_indexes.sql)、[`src/catalog.ts`](../src/catalog.ts) 的 `listUserOrders` CTE，以及 [`experiments/stage-06-indexing.mjs`](../experiments/stage-06-indexing.mjs) 與 [`experiments/stage-06-k6.js`](../experiments/stage-06-k6.js)。
+- **操作與觀察**：執行 `scripts/stage-06-install-k6.ps1`、`npm.cmd run test:stage-06` 與 `npm.cmd run experiment:stage-06`，對照 50k 訂單下索引前後的執行計畫（`Seq Scan` → `Index Only Scan`）、p95（21.98 → 6.95 ms）、吞吐量（781 → 2,295 req/s）與寫入成本（+36.6%）。參考 [教學](lessons/06-indexing.md)、[架構](architecture/06-indexing.md) 與 [實驗](experiments/06-indexing.md)。
+- **理解檢核**：由 plan 及實測解釋為何 `(user_id, status, id)` 順序能省去排序節點，並指出至少兩個會影響壓測結果的變因。
+- **面試題**：為何加索引後 PostgreSQL 仍可能做 sequential scan？你會先查哪些資料和計畫統計？見 [完整題組](interview/06-indexing.md)。
 - **原始資料**：[PostgreSQL Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)、[k6 Built-in Metrics](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)。
 
 ## 07 · 快取

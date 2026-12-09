@@ -45,21 +45,36 @@ export async function listProducts(database: CatalogDatabase, afterId: number, l
   return { items, nextAfterId };
 }
 
-export async function listUserOrders(database: CatalogDatabase, userId: number, afterId: number, limit: number) {
+export type OrderStatus = Order["status"];
+
+export async function listUserOrders(
+  database: CatalogDatabase,
+  userId: number,
+  afterId: number,
+  limit: number,
+  status?: OrderStatus,
+) {
+  const params: unknown[] = [userId, afterId, limit + 1];
+  const statusFilter = status ? (params.push(status), `AND o.status = $${params.length}`) : "";
   const { rows } = await database.query<Order>(`
+    WITH page_orders AS (
+      SELECT o.id, o.user_id, o.status
+      FROM orders o
+      WHERE o.user_id = $1 ${statusFilter} AND o.id > $2
+      ORDER BY o.id
+      LIMIT $3
+    )
     SELECT o.id, o.user_id AS "userId", o.status,
            COALESCE(
              json_agg(json_build_object(
                'productId', i.product_id, 'quantity', i.quantity, 'unitPriceCents', i.unit_price_cents
              ) ORDER BY i.product_id) FILTER (WHERE i.product_id IS NOT NULL), '[]'::json
            ) AS items
-    FROM orders o
+    FROM page_orders o
     LEFT JOIN order_items i ON i.order_id = o.id
-    WHERE o.user_id = $1 AND o.id > $2
-    GROUP BY o.id
+    GROUP BY o.id, o.user_id, o.status
     ORDER BY o.id
-    LIMIT $3
-  `, [userId, afterId, limit + 1]);
+  `, params);
   const items = rows.slice(0, limit);
   const nextAfterId = rows.length > limit ? items[items.length - 1].id : null;
   return { items, nextAfterId };

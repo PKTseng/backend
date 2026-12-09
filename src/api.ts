@@ -7,6 +7,7 @@ import {
   listProducts,
   listUserOrders,
   type CatalogDatabase,
+  type OrderStatus,
 } from "./catalog.js";
 import { parseJsonBody, requireJson } from "./http-json.js";
 import { DEFAULT_PRODUCT_LIMIT, MAX_PRODUCT_LIMIT, MAX_SQL_INTEGER } from "./openapi.js";
@@ -48,12 +49,22 @@ export function createApiRouter(database: CatalogDatabase) {
   router.get("/orders", authenticate, async (req, res) => {
     const limit = parseInteger(req.query.limit ?? String(DEFAULT_PRODUCT_LIMIT), 1, MAX_PRODUCT_LIMIT);
     const afterId = parseInteger(req.query.afterId ?? "0", 0, MAX_SQL_INTEGER);
+    const rawStatus = req.query.status;
+    let status: OrderStatus | undefined;
+    if (rawStatus !== undefined) {
+      if (rawStatus === "pending" || rawStatus === "paid" || rawStatus === "cancelled") {
+        status = rawStatus;
+      } else {
+        res.status(400).json({ error: "invalid_request" });
+        return;
+      }
+    }
     if (limit === undefined || afterId === undefined) {
       res.status(400).json({ error: "invalid_request" });
       return;
     }
     const authUser = getAuthUser(res);
-    res.json(await listUserOrders(database, authUser.id, afterId, limit));
+    res.json(await listUserOrders(database, authUser.id, afterId, limit, status));
   });
 
   router.get("/orders/:id", authenticate, async (req, res) => {

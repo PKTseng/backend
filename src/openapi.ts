@@ -35,7 +35,7 @@ const bearerSecurity = [{ bearerAuth: [] }];
 
 export const openApi = {
   openapi: "3.1.1",
-  info: { title: "System Design Lab API", version: "0.5.0" },
+  info: { title: "System Design Lab API", version: "0.6.0" },
   paths: {
     "/api/auth/register": {
       post: {
@@ -124,6 +124,12 @@ export const openApi = {
             name: "afterId",
             in: "query",
             schema: { ...nonnegativeInteger, default: 0 },
+          },
+          {
+            name: "status",
+            in: "query",
+            description: "Optional status filter backed by composite index (user_id, status, id)",
+            schema: { type: "string", enum: ["pending", "paid", "cancelled"] },
           },
         ],
         responses: {
