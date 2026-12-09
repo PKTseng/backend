@@ -1,0 +1,114 @@
+# System Design Lab 學習指南
+
+用同一個電商訂單系統練習如何辨識問題、量測結果與解釋技術取捨。先查 [進度](progress.md) 確認已發布版本，再依 [階段操作](stage-operations.md) 啟動自己的本機環境。[路線圖](roadmap.md) 列出階段實作範圍與驗收條件。
+
+每個階段依「預測 → 操作 → 觀察 → 解釋」練習。先用一句話預測結果，追一次程式碼路徑，再執行階段文件的命令。記下環境、輸入、輸出、一次對照結果與限制，最後用自己的觀察回答理解檢核與面試題。
+
+已發布階段附有實際命令、程式路徑及結果。規劃中的現象可當作預測，實驗觀察請記錄自己執行時的輸出。
+
+## 01 · HTTP 與 Node.js
+
+- **學什麼與為什麼**：認識 loopback、TCP socket、HTTP、Express middleware 與 Event Loop。這些概念讓你從 client 的結果定位故障發生在哪一層。
+- **看程式碼**：從 [`src/server.ts`](../src/server.ts) 的 `listen` 追到 [`src/app.ts`](../src/app.ts) 的 Request ID、路由、JSON parser 與錯誤處理，再讀 [Event Loop 實驗入口](../experiments/event-loop.mjs)。
+- **操作與觀察**：啟動服務後，用 `curl.exe -i http://127.0.0.1:3000/health` 看 status、headers 與 body。執行 `npm.cmd test` 和 `npm.cmd run experiment:event-loop`，比較兩種等待方式對 `/health` p95 的影響。參考 [教學](lessons/01-http-node-express.md)、[架構](architecture/01-http-server.md) 和 [實驗](experiments/01-http-and-event-loop.md)。
+- **理解檢核**：用 curl 輸出區分連線失敗、404 與無效 JSON，並以實測解釋同步阻塞對同一程序的影響。
+- **面試題**：為什麼 `async` handler 裡的同步計算仍能拖慢健康檢查？你會考慮哪種隔離方式？見 [完整題組](interview/01-http-node.md)。
+
+## 02 · SQL 與資料模型
+
+- **學什麼與為什麼**：用 migration、key、constraint、JOIN 和參數化查詢表示使用者、商品、庫存、訂單與明細。資料庫需在不同寫入路徑下守住資料 invariant。
+- **看程式碼**：讀 [DDL](../sql/migrations/001_initial.sql)、[pg 連線池](../src/db.ts) 及 [實驗查詢](../experiments/stage-02-db.mjs)。找出約束、參數綁定與 savepoint。
+- **操作與觀察**：依 [操作與實測](experiments/02-postgresql.md) 啟動 PostgreSQL，執行 `npm.cmd run db:migrate`、`npm.cmd run test:stage-02` 和 `npm.cmd run experiment:stage-02`，對照三個 SQLSTATE 與錯誤資料筆數。見 [架構](architecture/02-postgresql.md) 與 [教學](lessons/02-postgresql.md)。
+- **理解檢核**：畫出一筆訂單與多筆明細的關聯，說明一條 constraint 阻止的資料錯誤，從 JOIN 輸出核對。
+- **面試題**：哪些規則適合留在資料庫，哪些規則需要應用服務參與？若寫入量變大，這個決策有何代價？
+- **原始資料**：[PostgreSQL Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)、[node-postgres Queries](https://node-postgres.com/features/queries)。
+
+## 03 · API 與應用架構
+
+- **學什麼與為什麼**：用 OpenAPI 表達商品、庫存與訂單契約，設計輸入驗證、錯誤回應、分頁及各層責任。穩定契約有助 client 判斷可重試或須修正輸入。
+- **看程式碼**：把 OpenAPI 的 operation 和 schema 對到路由驗證、應用邏輯及 SQL 查詢，追正常回應和錯誤回應各一次。
+- **操作與觀察**（命令隨階段發布）：用 HTTP client 重放同一批合法、缺漏或型別錯誤的請求，再跑契約測試。記錄 status、欄位及資料庫是否變更。
+- **理解檢核**：指出 request 哪一層拒絕無效頁碼或訂單欄位，預測超出資料範圍的分頁回應。
+- **面試題**：Offset pagination 與 cursor pagination 各適用於什麼資料更新型態？排序欄位相同時會發生什麼？
+- **原始資料**：[OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html)。
+
+## 04 · 身分與存取控制
+
+- **學什麼與為什麼**：理解 authentication、authorization、password hashing、session 或 token 及資源所有權。知道請求者身分後，服務還需要判斷可讀寫的資料。
+- **看程式碼**：循登入驗證、身分建立、身分檢查到訂單查詢條件，找出密碼雜湊及 ownership 的判斷位置。
+- **操作與觀察**（命令隨階段發布）：以範例帳號操作登出、登入、讀取自己的訂單及讀取他人的範例訂單。比較隔離基準與正式範例的 401、403、成功回應及回傳資料。
+- **理解檢核**：寫出匿名、登入者本人和另一使用者的預期回應，解釋在哪一層做出各判斷。
+- **面試題**：伺服器端 session 與 bearer token 在撤銷、跨實例驗證及遭竊後影響上各有什麼代價？
+- **原始資料**：[Node.js Crypto](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback)、[RFC 9110 HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)。
+
+## 05 · 併發與資料一致性
+
+- **學什麼與為什麼**：認識 atomic update、transaction、isolation、lock 和 rollback，避免並行下單破壞訂單與庫存 invariant。
+- **看程式碼**：讀扣庫存 SQL、交易邊界和錯誤清理路徑，確認同一交易使用同一個 database client。
+- **操作與觀察**（命令隨階段發布）：開兩個 SQL session 或用實驗入口並行下單。比較基準和交易版的等候、成功數、剩餘庫存與回滾後資料。
+- **理解檢核**：畫出兩個請求讀取同一庫存的時間線，標出會阻止超賣的操作及失敗的請求得到的結果。
+- **面試題**：你會用條件式 `UPDATE`、列鎖或 Serializable isolation 嗎？如何處理等待、回滾及重試成本？
+- **原始資料**：[PostgreSQL Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html)。
+
+## 06 · 效能與索引
+
+- **學什麼與為什麼**：用執行計畫、p95、吞吐量及錯誤率辨認慢查詢。索引需要儲存與寫入成本，應以代表性 workload 評估。
+- **看程式碼**：定位受測 SQL 的篩選和排序、索引 migration、資料產生器與負載腳本的請求組合。
+- **操作與觀察**（命令隨階段發布）：固定資料量、暖身和負載，用 `EXPLAIN ANALYZE` 與 k6 比較索引前後的執行計畫、查詢時間、p95、吞吐量與錯誤率。
+- **理解檢核**：由 plan 及實測解釋改變出現在哪一個步驟，並指出至少一個會影響結果的變因。
+- **面試題**：為何加索引後 PostgreSQL 仍可能做 sequential scan？你會先查哪些資料和計畫統計？
+- **原始資料**：[PostgreSQL Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)、[k6 Built-in Metrics](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)。
+
+## 07 · 快取
+
+- **學什麼與為什麼**：認識 cache-aside、miss、TTL 和 invalidation，衡量加速熱門讀取與資料暫時陳舊之間的取捨。
+- **看程式碼**：從商品查詢追蹤 cache key、miss 時回源與回填，找出商品更新後刪除或更新快取的位置。
+- **操作與觀察**（命令隨階段發布）：以同一組商品請求比較資料庫直讀、冷快取及熱快取。更新商品後重讀，記錄命中率、p95、回源次數與陳舊持續時間。
+- **理解檢核**：逐步說明一次 miss 如何變成 hit，以及一次資料更新如何影響下一次讀取。
+- **面試題**：熱門快取一起過期時，資料庫會承受什麼負載？你如何量測並降低同時回源的風險？
+- **原始資料**：[Redis EXPIRE](https://redis.io/docs/latest/commands/expire/)。
+
+## 08 · 容器與水平擴展
+
+- **學什麼與為什麼**：用容器封裝環境，以 Nginx 反向代理和負載平衡將請求分給多個應用實例，檢查跨實例狀態。
+- **看程式碼**：讀 image 建置、Compose 服務與 port、Nginx `upstream` 以及應用對資料庫與健康狀態的依賴。
+- **操作與觀察**（命令隨階段發布）：跑單實例及多實例拓撲，重放同一批請求並停止一個本機實例。記錄實例分布、失敗數及恢復時間。
+- **理解檢核**：說出 client、proxy、應用與資料庫的連線方向，解釋為何兩個應用實例能讀到同一份訂單。
+- **面試題**：負載平衡器和共享資料庫各可能形成什麼單點？對滾動更新有何影響？
+- **原始資料**：[Docker Compose 專案名稱](https://docs.docker.com/compose/how-tos/project-name/)、[Nginx HTTP Load Balancing](https://nginx.org/en/docs/http/load_balancing.html)。
+
+## 09 · 佇列與非同步通知
+
+- **學什麼與為什麼**：拆開下單回應與模擬通知工作，認識 queue、consumer acknowledgement、重送與去重。
+- **看程式碼**：對比同步通知與 publisher，從 worker 的副作用追到去重記錄及 acknowledgement。
+- **操作與觀察**（命令隨階段發布）：重放相同的通知工作，比較同步回應與排隊。用實驗入口停止本機 worker 並重啟，記錄 API 延遲、佇列狀態、delivery 次數及實際通知數。
+- **理解檢核**：指出 worker 若在副作用前或後停止，訊息和業務結果可能分別出現什麼狀態。
+- **面試題**：當通知供應商缺少冪等介面，你如何降低重送造成重複通知的風險？
+- **原始資料**：[RabbitMQ Consumer Acknowledgements and Publisher Confirms](https://www.rabbitmq.com/docs/confirms)。
+
+## 10 · 分散式一致性
+
+- **學什麼與為什麼**：用模擬付款理解跨元件寫入的失敗窗口，練習冪等、Transactional Outbox、補償與最終一致性。
+- **看程式碼**：追訂單狀態和 outbox event 是否在同一交易內提交，再追 publisher、consumer 的冪等判斷與補償狀態轉移。
+- **操作與觀察**（命令隨階段發布）：在資料提交後、事件送出前中斷本機實驗。對比直接發布與 Outbox 在重啟之後的訂單與付款狀態、事件次數及時間差。
+- **理解檢核**：畫出一次交易提交、重啟、事件重送與去重的時間線，標出可以安全重試的操作。
+- **面試題**：若 event 已收到而 consumer 的成功回覆遺失，如何保證訂單狀態與付款副作用一致？
+- **原始資料**：[AWS Transactional Outbox Pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)。
+
+## 11 · 可靠性與高可用
+
+- **學什麼與為什麼**：用 timeout、retry/backoff、健康檢查及 SLO 管理依賴變慢、失效與恢復，避免重試放大負載。
+- **看程式碼**：追整體 deadline、單次 timeout、重試條件，以及實例被移出流量和復原後重新接流量的設定。
+- **操作與觀察**（命令隨階段發布）：在隔離拓撲下對同一依賴施加相同時間的故障，對照基準和改善方案的成功率、最長回應時間、下游嘗試次數及恢復時間。
+- **理解檢核**：依結果說明 client 看到的 timeout 與依賴恢復有何關係，指出哪一層應消耗 retry budget。
+- **面試題**：多層服務各自重試，會如何改變尖峰流量和請求期限？你如何選擇重試的位置？
+- **原始資料**：[AWS Timeouts, Retries and Backoff with Jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
+
+## 12 · 可觀測性與維運
+
+- **學什麼與為什麼**：用 metrics、logs 和 traces 判斷故障範圍和單筆請求路徑，練習本機版本部署、驗證及回滾。
+- **看程式碼**：讀 instrumentation 與 context propagation，對照 Prometheus scrape、Grafana dashboard、告警條件及部署映像版本。
+- **操作與觀察**（命令隨階段發布）：用相同故障演練，從告警、指標、log 或 trace 追到失敗元件。記錄診斷證據與耗時，再部署本機測試版本、驗證、回滾並確認服務恢復。
+- **理解檢核**：給定一個故障時間與 Request ID，從指標找到受影響時間窗，用追蹤與日誌說明哪個元件失敗。
+- **面試題**：如何設計可回滾的部署，讓新舊版本短時間共用資料庫？哪些訊號可以決定回滾？
+- **原始資料**：[Prometheus Metric Types](https://prometheus.io/docs/concepts/metric_types/)、[OpenTelemetry Signals](https://opentelemetry.io/docs/concepts/signals/)。

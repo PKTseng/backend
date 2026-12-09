@@ -1,8 +1,8 @@
 # System Design Lab
 
-這是以電商訂單為主線的後端學習專案。第一階段從一個 Node.js、Express、TypeScript 的單體 HTTP Server 開始，練習從 TCP 連線追到 HTTP 回應，並觀察同步阻塞對並行請求的影響。
+這是以電商訂單為主線的後端學習專案。從 [學習指南](docs/learning-guide.md) 選擇已驗收的階段，再依 [階段操作](docs/stage-operations.md) 切換版本、隔離資料及重置。實作驗收與個人學習進度分開記錄。
 
-## 啟動與驗證
+## 第一階段 HTTP 啟動與驗證
 
 需要 Node.js 24 以上、npm 與 Git。以下為 Windows PowerShell 指令。其他 shell 可用 `npm` 與 `curl` 取代 `npm.cmd` 與 `curl.exe`。
 
@@ -38,4 +38,4 @@ npm.cmd run experiment:event-loop
 3. [階段 1 實驗](docs/experiments/01-http-and-event-loop.md) · HTTP 診斷、port 衝突、非同步 I/O、實測與自動化驗證。
 4. [學習進度與檢核](docs/progress.md) · 自我測驗與階段確認。
 
-延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[詞彙表](docs/glossary.md)、[技術決策](docs/adr/0001-http-server-foundation.md)、[面試題](docs/interview/01-http-node.md) 及 [協作規範](AGENTS.md)。
+延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[架構與量測比較](docs/evolution.md)、[詞彙表](docs/glossary.md)、[技術決策](docs/adr/0001-http-server-foundation.md)、[面試題](docs/interview/01-http-node.md) 及 [協作規範](AGENTS.md)。
