@@ -40,6 +40,8 @@
 git worktree add ..\system-design-lab-stage-01 stage-01
 ```
 
+> **注意**：本指南與 `docs/lessons/` 中指向 `src/`、`sql/`、`experiments/`、`ops/` 等程式檔的連結，點開的都是 `main` 的最終版，內容已包含後續所有階段。要看某階段當時的程式，請在該階段的 worktree 資料夾（例如 `..\system-design-lab-stage-01`）開啟相同路徑的檔案。
+
 想快速看相鄰兩階段新增或修改了哪些檔案，可用：
 
 ```powershell
@@ -57,6 +59,8 @@ git diff stage-01 stage-02 --stat
 - **面試題**：為什麼 `async` handler 裡的同步計算仍能拖慢健康檢查？你會考慮哪種隔離方式？見 [完整題組](interview/01-http-node.md)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-01` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
@@ -80,6 +84,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-02` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/02-postgresql.md`](lessons/02-postgresql.md) | 主教材：Primary/Foreign/Unique/Check 約束、JOIN 與參數化查詢。 |
@@ -101,6 +107,8 @@ git diff stage-01 stage-02 --stat
 - **原始資料**：[OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-03` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
@@ -124,6 +132,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-04` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/04-auth-and-access-control.md`](lessons/04-auth-and-access-control.md) | 主教材：AuthN vs AuthZ、`scrypt`、Opaque Session 與 IDOR 防護。 |
@@ -146,6 +156,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-05` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/05-concurrency.md`](lessons/05-concurrency.md) | 主教材：Lost Update、ACID 交易、條件式原子 `UPDATE` 與 `FOR UPDATE`。 |
@@ -167,6 +179,8 @@ git diff stage-01 stage-02 --stat
 - **原始資料**：[PostgreSQL Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)、[k6 Built-in Metrics](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-06` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
@@ -191,6 +205,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-07` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/07-caching.md`](lessons/07-caching.md) | 主教材：Cache-Aside、TTL、先寫 DB 再 `DEL` 與 Fail-Open 降級。 |
@@ -212,6 +228,8 @@ git diff stage-01 stage-02 --stat
 - **原始資料**：[Docker Compose 專案名稱](https://docs.docker.com/compose/how-tos/project-name/)、[Nginx HTTP Load Balancing](https://nginx.org/en/docs/http/load_balancing.html)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-08` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
@@ -237,6 +255,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-09` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/09-queue.md`](lessons/09-queue.md) | 主教材：非同步解耦、Publisher Confirm、Manual ACK 與 At-Least-Once 去重。 |
@@ -259,6 +279,8 @@ git diff stage-01 stage-02 --stat
 - **原始資料**：[AWS Transactional Outbox Pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-10` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
@@ -283,6 +305,8 @@ git diff stage-01 stage-02 --stat
 
 ### 閱讀清單
 
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-11` 的 worktree 開啟相同路徑閱讀。
+
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
 | 1 | [`docs/lessons/11-reliability.md`](lessons/11-reliability.md) | 主教材：雙層超時、Full Jitter 指數退避、Retry Budget、斷路器與 SLO。 |
@@ -303,6 +327,8 @@ git diff stage-01 stage-02 --stat
 - **原始資料**：[Prometheus Metric Types](https://prometheus.io/docs/concepts/metric_types/)、[OpenTelemetry Signals](https://opentelemetry.io/docs/concepts/signals/)。
 
 ### 閱讀清單
+
+> 程式碼連結開啟的是 `main` 最終版，請在 `stage-12` 的 worktree 開啟相同路徑閱讀。
 
 | 順序 | 檔案路徑（相對 repo 根目錄） | 看什麼 |
 | --- | --- | --- |
