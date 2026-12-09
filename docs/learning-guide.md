@@ -70,11 +70,11 @@
 
 ## 08 · 容器與水平擴展
 
-- **學什麼與為什麼**：用容器封裝環境，以 Nginx 反向代理和負載平衡將請求分給多個應用實例，檢查跨實例狀態。
-- **看程式碼**：讀 image 建置、Compose 服務與 port、Nginx `upstream` 以及應用對資料庫與健康狀態的依賴。
-- **操作與觀察**（命令隨階段發布）：跑單實例及多實例拓撲，重放同一批請求並停止一個本機實例。記錄實例分布、失敗數及恢復時間。
-- **理解檢核**：說出 client、proxy、應用與資料庫的連線方向，解釋為何兩個應用實例能讀到同一份訂單。
-- **面試題**：負載平衡器和共享資料庫各可能形成什麼單點？對滾動更新有何影響？
+- **學什麼與為什麼**：用 Multi-stage Docker 與 Docker Compose 封裝環境，以 Nginx 反向代理與負載平衡將請求分給兩個無狀態實例（`app-1`、`app-2`），消除應用層單點故障並驗證跨實例共享狀態。
+- **看程式碼**：讀 [`Dockerfile`](../Dockerfile)、[`docker-compose.stage-08.yml`](../docker-compose.stage-08.yml)、[`docker/nginx/stage-08.conf`](../docker/nginx/stage-08.conf) 與 [`src/server.ts`](../src/server.ts) 的優雅關機與 `/ready`。
+- **操作與觀察**：執行 `scripts/stage-08-compose.ps1 up`、`seed`、`npm.cmd run test:stage-08` 與 `npm.cmd run experiment:stage-08`，觀察 20/20 流量分配、跨實例 session 與 Redis HIT、停掉 `app-2` 時的 0% 錯誤率及停掉最後實例時的 100% 失敗。參考 [教學](lessons/08-scaling.md)、[架構](architecture/08-scaling.md) 與 [實驗](experiments/08-scaling.md)。
+- **理解檢核**：說出 client、Nginx、`app-1`/`app-2`、Redis 與 PostgreSQL 的連線方向，解釋為何不需 sticky session 即可在兩個實例間無縫讀寫同一筆訂單。
+- **面試題**：負載平衡器和共享資料庫各可能形成什麼單點？對滾動更新有何影響？見 [完整題組](interview/08-scaling.md)。
 - **原始資料**：[Docker Compose 專案名稱](https://docs.docker.com/compose/how-tos/project-name/)、[Nginx HTTP Load Balancing](https://nginx.org/en/docs/http/load_balancing.html)。
 
 ## 09 · 佇列與非同步通知

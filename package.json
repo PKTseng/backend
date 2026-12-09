@@ -21,7 +21,9 @@
     "test:stage-06": "npm run build && node --test test/stage-06-indexing.test.mjs",
     "experiment:stage-06": "npm run build && node experiments/stage-06-indexing.mjs",
     "test:stage-07": "npm run build && node --test test/stage-07-cache.test.mjs",
-    "experiment:stage-07": "npm run build && node experiments/stage-07-cache.mjs"
+    "experiment:stage-07": "npm run build && node experiments/stage-07-cache.mjs",
+    "test:stage-08": "node --test test/stage-08-scaling.test.mjs",
+    "experiment:stage-08": "node experiments/stage-08-scaling.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

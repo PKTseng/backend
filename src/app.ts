@@ -30,14 +30,29 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
 
 export function createApp(database?: CatalogDatabase, options?: ApiOptions) {
   const app = express();
+  const instanceId = process.env.INSTANCE_ID ?? "local";
 
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", randomUUID());
+    res.setHeader("X-Instance-Id", instanceId);
     next();
   });
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+  app.get("/ready", async (_req, res) => {
+    if (!database) {
+      res.json({ status: "ready", instanceId });
+      return;
+    }
+    try {
+      await database.query("SELECT 1");
+      res.json({ status: "ready", instanceId });
+    } catch {
+      res.status(503).json({ status: "not_ready", instanceId });
+    }
   });
 
   app.post(

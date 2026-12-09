@@ -1,0 +1,8 @@
+.git
+.lab
+node_modules
+dist
+docs
+test
+experiments
+scripts/*.ps1

@@ -1,0 +1,90 @@
+name: system-design-lab-stage-08
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: local-lab-only
+      POSTGRES_DB: system_design_lab
+    volumes:
+      - stage08_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d system_design_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://lab:local-lab-only@postgres:5432/system_design_lab
+    command: ["sh", "-c", "node scripts/migrate.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app-1:
+    build: .
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3008"
+      INSTANCE_ID: app-1
+      DATABASE_URL: postgresql://lab:local-lab-only@postgres:5432/system_design_lab
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SECONDS: "30"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3008/ready >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  app-2:
+    build: .
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3008"
+      INSTANCE_ID: app-2
+      DATABASE_URL: postgresql://lab:local-lab-only@postgres:5432/system_design_lab
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SECONDS: "30"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3008/ready >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./docker/nginx/stage-08.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+
+volumes:
+  stage08_pgdata:
