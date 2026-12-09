@@ -5,7 +5,7 @@ import { openDatabase } from "./db.js";
 import { createRabbitPublisher, type NotificationPublisher } from "./queue.js";
 
 const host = process.env.HOST ?? "127.0.0.1";
-const port = Number(process.env.PORT ?? 3009);
+const port = Number(process.env.PORT ?? 3010);
 const instanceId = process.env.INSTANCE_ID ?? "local";
 const database = openDatabase();
 

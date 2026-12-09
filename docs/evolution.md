@@ -11,6 +11,7 @@
 | `stage-07` | 導入 Redis 8.8.1 商品 Cache-Aside、`X-Cache`、主動 `DEL` 與 Fail-Open 降級 | `src/cache.ts`、`src/api.ts`、`scripts/stage-07-redis.ps1` | 300 次熱讀：DB 查詢 300 → 0（命中率 99.67%），p95 2.08 → 1.70 ms；未失效陳舊視窗 1,730 ms vs `PATCH` 主動失效 0 ms。 |
 | `stage-08` | Multi-stage Docker、Docker Compose 與 Nginx 雙實例負載平衡與故障轉移 | `Dockerfile`、`docker-compose.stage-08.yml`、`docker/nginx/stage-08.conf` | 40 次均分 `20/20`；停 `app-2` 錯誤率 `0%`（單實例停機 `100%`）；重啟復原 8,752 ms；跨實例共用 PG 與 Redis。 |
 | `stage-09` | 導入 RabbitMQ 4.4.1、ConfirmChannel、手動 ACK Worker 與去重表 | `src/queue.ts`、`src/worker.ts`、`sql/migrations/004_notifications.sql` | 12 筆下單（120ms 通知）：API p95 141.74 → 9.97 ms；Worker ACK 前崩潰重送 2 次，去重後僅發送 1 次通知。 |
+| `stage-10` | 新增 `Idempotency-Key`、Transactional Outbox Relay 與付款失敗 Saga 補償 | `src/outbox.ts`、`sql/migrations/005_outbox_and_payments.sql` | Dual Write 崩潰遺失事件卡 `pending`；Outbox 補送收斂 309 ms 達 `paid`；重送去重 1 次；付款失敗庫存 13→9→13 歸還。 |
 
 段內比較會控制變因。不同 URL、負載、樣本數及測量單位各自列出。吞吐量、延遲、成功率、資料正確性與快取命中率須按各自的實驗條件比較。
 
@@ -25,6 +26,7 @@ git diff stage-05 stage-06 -- src sql test experiments
 git diff stage-06 stage-07 -- src sql test experiments
 git diff stage-07 stage-08 -- src sql test experiments docker-compose.stage-08.yml Dockerfile docker
 git diff stage-08 stage-09 -- src sql test experiments
+git diff stage-09 stage-10 -- src sql test experiments
 ~~~
 
 `git diff <上一個標籤> <下一個標籤> -- src sql test experiments` 比對兩階段的程式與實驗。切換及隔離準則見 [階段操作](stage-operations.md)，實作證據和學習進度見 [進度](progress.md)。

@@ -88,11 +88,11 @@
 
 ## 10 · 分散式一致性
 
-- **學什麼與為什麼**：用模擬付款理解跨元件寫入的失敗窗口，練習冪等、Transactional Outbox、補償與最終一致性。
-- **看程式碼**：追訂單狀態和 outbox event 是否在同一交易內提交，再追 publisher、consumer 的冪等判斷與補償狀態轉移。
-- **操作與觀察**（命令隨階段發布）：在資料提交後、事件送出前中斷本機實驗。對比直接發布與 Outbox 在重啟之後的訂單與付款狀態、事件次數及時間差。
-- **理解檢核**：畫出一次交易提交、重啟、事件重送與去重的時間線，標出可以安全重試的操作。
-- **面試題**：若 event 已收到而 consumer 的成功回覆遺失，如何保證訂單狀態與付款副作用一致？
+- **學什麼與為什麼**：用模擬付款理解跨元件 Dual Write 失敗窗口，練習 HTTP `Idempotency-Key`、Transactional Outbox（`FOR UPDATE SKIP LOCKED`）、Consumer 去重與付款失敗 Saga 補償。
+- **看程式碼**：讀 [`src/outbox.ts`](../src/outbox.ts)、[`sql/migrations/005_outbox_and_payments.sql`](../sql/migrations/005_outbox_and_payments.sql) 與 [`src/catalog.ts`](../src/catalog.ts) 的 `idempotency_keys` 交易邏輯。
+- **操作與觀察**：啟動 PostgreSQL 與 RabbitMQ，執行 `npm.cmd run test:stage-10` 與 `npm.cmd run experiment:stage-10`，對比 Dual Write 崩潰（永久 `pending`）與 Outbox 補送收斂（309 ms 達 `paid`、重送去重 1 次），並確認付款失敗時庫存精準歸還（13→9→13）。參考 [教學](lessons/10-outbox.md)、[架構](architecture/10-outbox.md) 與 [實驗](experiments/10-outbox.md)。
+- **理解檢核**：畫出交易提交、崩潰重啟、Relay 重送與 Consumer 去重的時間線，標出哪些步驟可以安全重試、哪些需要補償。
+- **面試題**：若 event 已收到而 consumer 的成功回覆遺失，如何保證訂單狀態與付款副作用一致？見 [完整題組](interview/10-outbox.md)。
 - **原始資料**：[AWS Transactional Outbox Pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)。
 
 ## 11 · 可靠性與高可用

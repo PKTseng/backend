@@ -17,10 +17,15 @@ export type Order = {
   items: { productId: number; quantity: number; unitPriceCents: number }[];
 };
 
-export type CreateOrder = { userId: number; productId: number; quantity: number };
+export type CreateOrder = {
+  userId: number;
+  productId: number;
+  quantity: number;
+  idempotencyKey?: string;
+};
 
 export type CreateOrderResult =
-  | { outcome: "created"; order: Order }
+  | { outcome: "created"; order: Order; replayed: boolean }
   | { outcome: "not_found" }
   | { outcome: "insufficient_inventory" };
 
@@ -132,6 +137,19 @@ export async function createSingleItemOrder(
   input: CreateOrder,
 ): Promise<CreateOrderResult> {
   return withTransaction(database, async (tx) => {
+    if (input.idempotencyKey) {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext($1), $2)", [input.idempotencyKey, input.userId]);
+      const { rows: existing } = await tx.query<{ responseBody: Order }>(
+        `SELECT response_body AS "responseBody"
+         FROM idempotency_keys
+         WHERE user_id = $1 AND idempotency_key = $2`,
+        [input.userId, input.idempotencyKey],
+      );
+      if (existing[0]) {
+        return { outcome: "created", order: existing[0].responseBody, replayed: true };
+      }
+    }
+
     const { rows: products } = await tx.query<{ id: number; priceCents: number }>(
       `SELECT id, price_cents AS "priceCents" FROM products WHERE id = $1`,
       [input.productId],
@@ -165,15 +183,22 @@ export async function createSingleItemOrder(
       [createdOrder.id, input.productId, input.quantity, product.priceCents],
     );
 
-    return {
-      outcome: "created",
-      order: {
-        id: createdOrder.id,
-        userId: createdOrder.userId,
-        status: createdOrder.status,
-        items: insertedItems,
-      },
+    const order: Order = {
+      id: createdOrder.id,
+      userId: createdOrder.userId,
+      status: createdOrder.status,
+      items: insertedItems,
     };
+
+    if (input.idempotencyKey) {
+      await tx.query(
+        `INSERT INTO idempotency_keys (user_id, idempotency_key, order_id, response_body)
+         VALUES ($1, $2, $3, $4::jsonb)`,
+        [input.userId, input.idempotencyKey, order.id, JSON.stringify(order)],
+      );
+    }
+
+    return { outcome: "created", order, replayed: false };
   });
 }
 

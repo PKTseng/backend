@@ -26,7 +26,9 @@
     "test:stage-08": "node --test test/stage-08-scaling.test.mjs",
     "experiment:stage-08": "node experiments/stage-08-scaling.mjs",
     "test:stage-09": "npm run build && node --test test/stage-09-queue.test.mjs",
-    "experiment:stage-09": "npm run build && node experiments/stage-09-queue.mjs"
+    "experiment:stage-09": "npm run build && node experiments/stage-09-queue.mjs",
+    "test:stage-10": "npm run build && node --test test/stage-10-outbox.test.mjs",
+    "experiment:stage-10": "npm run build && node experiments/stage-10-outbox.mjs"
   },
   "dependencies": {
     "amqplib": "^2.4.3",

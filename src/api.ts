@@ -15,6 +15,7 @@ import {
 } from "./catalog.js";
 import { parseJsonBody, requireJson } from "./http-json.js";
 import { DEFAULT_PRODUCT_LIMIT, MAX_PRODUCT_LIMIT, MAX_SQL_INTEGER } from "./openapi.js";
+import { requestOrderPayment } from "./outbox.js";
 
 function parseInteger(value: unknown, minimum: number, maximum: number) {
   if (typeof value !== "string" || !/^[0-9]+$/.test(value)) return undefined;
@@ -174,11 +175,22 @@ export function createApiRouter(database: CatalogDatabase, options: ApiOptions =
       res.status(400).json({ error: "invalid_request" });
       return;
     }
+    const rawKey = req.headers["idempotency-key"];
+    let idempotencyKey: string | undefined;
+    if (rawKey !== undefined) {
+      if (typeof rawKey !== "string" || rawKey.trim().length < 1 || rawKey.trim().length > 128) {
+        res.status(400).json({ error: "invalid_request" });
+        return;
+      }
+      idempotencyKey = rawKey.trim();
+    }
+
     const authUser = getAuthUser(res);
     const result = await createSingleItemOrder(database, {
       userId: authUser.id,
       productId: input.productId,
       quantity: input.quantity,
+      idempotencyKey,
     });
     if (result.outcome === "not_found") {
       res.status(404).json({ error: "not_found" });
@@ -186,6 +198,11 @@ export function createApiRouter(database: CatalogDatabase, options: ApiOptions =
     }
     if (result.outcome === "insufficient_inventory") {
       res.status(409).json({ error: "insufficient_inventory" });
+      return;
+    }
+    if (result.replayed) {
+      res.setHeader("X-Idempotent-Replay", "true");
+      res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
       return;
     }
     if (productCache) {
@@ -202,6 +219,35 @@ export function createApiRouter(database: CatalogDatabase, options: ApiOptions =
       });
     }
     res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
+  });
+
+  router.post("/orders/:id/pay", authenticate, async (req, res) => {
+    const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
+    if (id === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+    const simulateFailure = req.query.simulateFailure === "true";
+    const authUser = getAuthUser(res);
+    const result = await requestOrderPayment(database, id, authUser.id, simulateFailure);
+    if (result.outcome === "not_found") {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (result.outcome === "forbidden") {
+      res.status(403).json({ error: "forbidden" });
+      return;
+    }
+    if (result.outcome === "not_payable") {
+      res.status(409).json({ error: "order_not_payable" });
+      return;
+    }
+    res.status(202).json({
+      orderId: result.orderId,
+      eventId: result.eventId,
+      amountCents: result.amountCents,
+      status: "payment_pending",
+    });
   });
 
   router.post("/orders/:id/cancel", authenticate, async (req, res) => {
