@@ -1,5 +1,9 @@
 # 階段 3 · API 與 OpenAPI
 
+> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
+> - 架構：[03-api-and-openapi.md](../architecture/03-api-and-openapi.md) · 實驗：[03-api-and-openapi.md](../experiments/03-api-and-openapi.md) · 面試題：[03-api-and-openapi.md](../interview/03-api-and-openapi.md) · ADR：本階段無獨立文件（取捨見本篇下方）
+> - 對照程式碼（建議於 `stage-03` 檢視）：[`src/openapi.ts`](../../src/openapi.ts)（`openApi`、`DEFAULT_PRODUCT_LIMIT`、`MAX_PRODUCT_LIMIT`、`MAX_SQL_INTEGER`）、[`src/api.ts`](../../src/api.ts)（`createApiRouter`、`GET /products`、`GET /orders/:id`、`POST /orders`）、[`src/catalog.ts`](../../src/catalog.ts)（`listProducts`、`getOrder`、`createSingleItemOrder`）
+
 讀完 [階段 2](02-postgresql.md) 後，先確認你能用 SQL 查出商品、庫存、訂單與明細，也能說明外鍵和參數化查詢的用途。本階段把這些查詢接進 Express，並用可取得的 OpenAPI 3.1 文件描述 HTTP 契約。
 
 | 術語 | 在此階段的用途 |

@@ -1,5 +1,9 @@
 # 階段 10 · 分散式一致性（Idempotency、Transactional Outbox 與 Saga 補償）
 
+> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
+> - 架構：[10-outbox.md](../architecture/10-outbox.md) · 實驗：[10-outbox.md](../experiments/10-outbox.md) · 面試題：[10-outbox.md](../interview/10-outbox.md) · ADR：[0010-transactional-outbox-and-saga.md](../adr/0010-transactional-outbox-and-saga.md)
+> - 對照程式碼（建議於 `stage-10` 檢視）：[`sql/migrations/005_outbox_and_payments.sql`](../../sql/migrations/005_outbox_and_payments.sql)（`idempotency_keys`、`outbox_events`、`outbox_events_unpublished_idx`、`payments`）、[`src/catalog.ts`](../../src/catalog.ts)（`createSingleItemOrder`）、[`src/outbox.ts`](../../src/outbox.ts)（`requestOrderPayment`、`relayOutboxBatch`、`startPaymentConsumer`）、[`src/api.ts`](../../src/api.ts)（`POST /orders`、`POST /orders/:id/pay`）
+
 讀完 [階段 9](09-queue.md) 後，我們發現單純「先 Commit PostgreSQL，再 Publish 到 RabbitMQ」屬於 **Dual Write（雙重寫入）**：只要進程剛好在兩者之間崩潰，訂單已成立但事件永久遺失；此外，網路逾時重送 `POST /api/orders` 會重複建單扣庫存。本階段沿用 PostgreSQL 與 RabbitMQ，導入 **HTTP `Idempotency-Key`**、**Transactional Outbox Pattern** 與 **Saga Compensation（付款失敗補償退庫存）**，在沒有兩階段提交（2PC）的情況下實現可驗證的最終一致性。
 
 | 術語 | 在此階段的用途 |

@@ -1,5 +1,9 @@
 # 階段 2 · PostgreSQL、原生 SQL 與資料一致性
 
+> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
+> - 架構：[02-postgresql.md](../architecture/02-postgresql.md) · 實驗：[02-postgresql.md](../experiments/02-postgresql.md) · 面試題：本階段無獨立文件（見 [學習指南](../learning-guide.md) 階段 02） · ADR：[0002-postgresql-relational-storage.md](../adr/0002-postgresql-relational-storage.md)
+> - 對照程式碼（建議於 `stage-02` 檢視）：[`sql/migrations/001_initial.sql`](../../sql/migrations/001_initial.sql)（`users`、`products`、`inventory`、`orders`、`order_items`）、[`src/db.ts`](../../src/db.ts)（`localDatabaseUrl`、`openDatabase`）、[`experiments/stage-02-db.mjs`](../../experiments/stage-02-db.mjs)（`withLabSchema`、`tryWrite`、`measureConstraints`）
+
 ## 前置知識與目的
 
 先能用 curl 分辨 server 與 TCP，再用兩個 client 共享一份資料。**Schema** 描述表與約束，**constraint** 定義資料庫要維持的規則，**invariant** 是業務希望永遠成立的條件。可先跑記憶體基準，理解缺少約束會留下哪些資料，再比對 [實驗](../experiments/02-postgresql.md)。

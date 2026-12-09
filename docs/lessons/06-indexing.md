@@ -1,5 +1,9 @@
 # 階段 6 · 效能與索引
 
+> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
+> - 架構：[06-indexing.md](../architecture/06-indexing.md) · 實驗：[06-indexing.md](../experiments/06-indexing.md) · 面試題：[06-indexing.md](../interview/06-indexing.md) · ADR：[0006-composite-indexes-and-k6.md](../adr/0006-composite-indexes-and-k6.md)
+> - 對照程式碼（建議於 `stage-06` 檢視）：[`sql/migrations/003_indexes.sql`](../../sql/migrations/003_indexes.sql)（`orders_user_id_id_idx`、`orders_user_id_status_id_idx`）、[`src/catalog.ts`](../../src/catalog.ts)（`listUserOrders`）、[`experiments/stage-06-indexing.mjs`](../../experiments/stage-06-indexing.mjs)（`runExplain`、`runK6`、`measureWriteOverhead`）、[`experiments/stage-06-k6.js`](../../experiments/stage-06-k6.js)（`options`、預設函式）
+
 讀完 [階段 5](05-concurrency.md) 後，訂單寫入已能守住庫存不變量，但 `orders` 表只有主鍵 `id` 的 B-Tree 索引，沒有針對 `user_id` 或 `(user_id, status, id)` 的索引。在資料量僅數筆時這完全看不出問題；一旦訂單量成長到數萬筆，每次呼叫 `GET /api/orders?status=pending&limit=20` 都會迫使 PostgreSQL 執行 **Full Sequential Scan** 掃過整張表再排序。本階段用 `EXPLAIN (ANALYZE, BUFFERS)` 診斷執行計畫，以複合 B-Tree 索引解決瓶頸，並以 `k6` 壓測與寫入／儲存成本量測驗證取捨。
 
 | 術語 | 在此階段的用途 |

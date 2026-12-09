@@ -1,5 +1,9 @@
 # 階段 7 · 快取（Redis Cache-Aside）
 
+> **本階段搭配檔案**（完整閱讀順序見 [學習指南](../learning-guide.md)）
+> - 架構：[07-caching.md](../architecture/07-caching.md) · 實驗：[07-caching.md](../experiments/07-caching.md) · 面試題：[07-caching.md](../interview/07-caching.md) · ADR：[0007-redis-cache-aside.md](../adr/0007-redis-cache-aside.md)
+> - 對照程式碼（建議於 `stage-07` 檢視）：[`src/cache.ts`](../../src/cache.ts)（`ProductCache`、`createRedisProductCache`）、[`src/catalog.ts`](../../src/catalog.ts)（`getProduct`、`updateProductPrice`）、[`src/api.ts`](../../src/api.ts)（`GET /products/:id`、`PATCH /products/:id`、`POST /orders`、`POST /orders/:id/cancel`）
+
 讀完 [階段 6](06-indexing.md) 後，資料庫查詢已透過複合索引優化，但熱門商品詳情（`GET /api/products/:id`）在促銷期間會被重複讀取數萬次，即便資料幾分鐘內沒有變動，每次請求仍要打進 PostgreSQL。本階段導入 **Redis** 實作 **Cache-Aside（Lazy Loading）**、**TTL** 與 **Explicit Invalidation**，並透過實測觀察快取命中率、資料庫回源次數與陳舊資料視窗（stale data window）。
 
 | 術語 | 在此階段的用途 |
