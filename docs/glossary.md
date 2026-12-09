@@ -27,5 +27,13 @@
 | Conditional Atomic `UPDATE` | 條件式原子更新 | 將庫存檢查寫進 `WHERE available >= $2`，靠資料庫列鎖與重估防止超賣。 |
 | `SELECT ... FOR UPDATE` | 悲觀列鎖 | 讀取並鎖定目標列至交易結束，阻擋其他交易併發修改或重複取消。 |
 | Isolation Level | 交易隔離層級 | 控制併發交易彼此可見的資料狀態（`READ COMMITTED`、`REPEATABLE READ`、`SERIALIZABLE`）。 |
+| Composite B-Tree Index | 複合 B-Tree 索引 | 依 `(user_id, status, id)` 等值在前、範圍在後排列，同時滿足過濾與免排序分頁。 |
+| Cache-Aside / TTL | 旁路快取／存活時間 | 讀時先查 Redis，miss 回源 DB 並設 TTL 回填；寫時先改 DB 再 `DEL` 失效。 |
+| Reverse Proxy / Load Balancer | 反向代理／負載平衡器 | 如 Nginx，將外部流量分發至多台無狀態應用實例並在故障時轉移。 |
+| Durable Queue / Manual ACK | 持久化佇列／手動確認 | RabbitMQ 將訊息落盤並等待 worker 完成處理後回傳 `ack`，未確認則自動重送。 |
+| Transactional Outbox | 交易性發件箱 | 將業務資料與事件寫在同一 DB ACID 交易，由背景 Relay 非同步發布，消滅 Dual Write。 |
+| Saga Compensation | 補償交易 | 跨元件流程下游失敗時，以反向業務交易（取消訂單＋補回庫存）恢復最終一致。 |
+| Circuit Breaker / Retry Budget | 斷路器／重試預算 | 連續故障時快速失敗並限制重試比例，避免重試風暴壓垮故障依賴。 |
+| RED Method / W3C Trace Context | RED 指標／分散式追蹤標準 | Rate/Errors/Duration 指標搭配 `traceparent` 標頭串聯跨元件 Trace 與結構化日誌。 |
 
 [HTTP 語義](https://www.rfc-editor.org/rfc/rfc9110.html) · [HTTP/1.1 訊息](https://www.rfc-editor.org/rfc/rfc9112.html) · [Node.js Net](https://nodejs.org/api/net.html) · [Node.js Event Loop](https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick)

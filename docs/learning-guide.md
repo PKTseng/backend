@@ -106,9 +106,9 @@
 
 ## 12 · 可觀測性與維運
 
-- **學什麼與為什麼**：用 metrics、logs 和 traces 判斷故障範圍和單筆請求路徑，練習本機版本部署、驗證及回滾。
-- **看程式碼**：讀 instrumentation 與 context propagation，對照 Prometheus scrape、Grafana dashboard、告警條件及部署映像版本。
-- **操作與觀察**（命令隨階段發布）：用相同故障演練，從告警、指標、log 或 trace 追到失敗元件。記錄診斷證據與耗時，再部署本機測試版本、驗證、回滾並確認服務恢復。
-- **理解檢核**：給定一個故障時間與 Request ID，從指標找到受影響時間窗，用追蹤與日誌說明哪個元件失敗。
-- **面試題**：如何設計可回滾的部署，讓新舊版本短時間共用資料庫？哪些訊號可以決定回滾？
+- **學什麼與為什麼**：用 Metrics（Prometheus RED）、Structured Logs 與 W3C OpenTelemetry Traces 聯動定位故障，並以 Prometheus 告警規則、Grafana 聲明式儀表板與 Blue/Green 回滾演練建立可觀測維運能力。
+- **看程式碼**：讀 [`src/observability.ts`](../src/observability.ts)、[`ops/prometheus/prometheus.yml`](../ops/prometheus/prometheus.yml)、[`ops/prometheus/alerts.yml`](../ops/prometheus/alerts.yml) 與 [`ops/grafana/dashboards/system-design-lab.json`](../ops/grafana/dashboards/system-design-lab.json)。
+- **操作與觀察**：執行 `npm.cmd run test:stage-12`、啟動 `scripts/stage-12-observability.ps1 start` 並於 WSL2 執行 `node experiments/stage-12-observability.mjs`。驗證 Prometheus 抓取、Grafana 儀表板、`HighHttp5xxErrorRate` 告警（1,213 ms）、`X-Request-Id`/`X-Trace-Id` 關聯與 `v1.1.0-bad → v1.0.0` 回滾（20 ms）。參考 [教學](lessons/12-observability.md)、[架構](architecture/12-observability.md) 與 [實驗](experiments/12-observability.md)。
+- **理解檢核**：給定一個故障時間與 `X-Request-Id`，說出如何依序從 Prometheus 指標、Trace Span 與結構化日誌追到失敗版本與路由，並解釋為何禁止高基數 label。
+- **面試題**：如何設計可回滾的部署，讓新舊版本短時間共用資料庫？哪些訊號可以決定回滾？見 [完整題組](interview/12-observability.md)。
 - **原始資料**：[Prometheus Metric Types](https://prometheus.io/docs/concepts/metric_types/)、[OpenTelemetry Signals](https://opentelemetry.io/docs/concepts/signals/)。

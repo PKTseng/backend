@@ -1,0 +1,37 @@
+{
+  "uid": "system-design-lab-red",
+  "title": "System Design Lab - RED & Release Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Requests Rate (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [{ "expr": "sum by (status_class) (rate(http_requests_total[1m]))" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "HTTP 5xx Error Ratio",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [{ "expr": "sum(http_requests_total{status_class=\"5xx\"}) / clamp_min(sum(http_requests_total), 1)" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP Latency p95 (seconds)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))" }]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Active Release Build Info",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [{ "expr": "app_build_info" }]
+    }
+  ]
+}

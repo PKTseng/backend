@@ -31,11 +31,13 @@ npm.cmd test
 npm.cmd run experiment:event-loop
 ```
 
-## 學習順序
+## 學習順序與完整演進（階段 1–12）
 
-1. [階段 1 教學](docs/lessons/01-http-node-express.md) · 從 URL、Socket 到 Middleware 和 Event Loop。
-2. [階段 1 架構](docs/architecture/01-http-server.md) · 功能與非功能需求、架構圖及 Request Lifecycle。
-3. [階段 1 實驗](docs/experiments/01-http-and-event-loop.md) · HTTP 診斷、port 衝突、非同步 I/O、實測與自動化驗證。
-4. [學習進度與檢核](docs/progress.md) · 自我測驗與階段確認。
+本專案已完成第 1 至第 12 階段的實作、自動化測試、前後對照實驗與獨立 Git Tag（`stage-01` 至 `stage-12`），開發進度與個人學習檢核已完全解耦：
 
-延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[架構與量測比較](docs/evolution.md)、[詞彙表](docs/glossary.md)、[技術決策](docs/adr/0001-http-server-foundation.md)、[面試題](docs/interview/01-http-node.md) 及 [協作規範](AGENTS.md)。
+1. [統一學習入口（docs/learning-guide.md）](docs/learning-guide.md) · 逐階段說明學什麼、為何需要、必讀程式碼、執行指令、觀察指標與面試題。
+2. [階段環境操作（docs/stage-operations.md）](docs/stage-operations.md) · 如何透過 Git Tag 切出各階段獨立實驗副本、啟停依賴與重置資料。
+3. [跨階段架構與效能比較（docs/evolution.md）](docs/evolution.md) · 12 階段架構演進、`git diff` 指令與實測數據彙總。
+4. [實作驗收與個人檢核表（docs/progress.md）](docs/progress.md) · 獨立記錄實作驗收證據與個人學習進度。
+
+延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[詞彙表](docs/glossary.md)、[技術決策（docs/adr/）](docs/adr/0001-http-server-foundation.md) 及 [協作規範](AGENTS.md)。

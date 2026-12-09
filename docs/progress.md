@@ -1,10 +1,10 @@
 # 學習進度與檢核
 
-兩欄獨立更新。實作狀態依自動化驗收及真實實驗紀錄更新，理解確認由學習者自行標記。
+兩欄獨立更新。實作狀態依自動化驗收及真實實驗紀錄更新，理解確認由學習者自行標記。所有 12 個階段皆已獨立完成實作、自動化測試、前後實驗驗證與 Git Tag 封存。
 
 | 階段 | 實作狀態 | 學習者檢核 |
 | --- | --- | --- |
-| 1．HTTP、Node.js、Express | `stage-01`，10 項整合測試與本機實驗通過。 | 待操作。 |
+| 1．HTTP、Node.js、Express | `stage-01`，10 項整合測試與本機 Event Loop 實驗通過。 | 待操作。 |
 | 2．PostgreSQL、SQL 與資料模型 | `stage-02`，10 項 HTTP、3 項 SQL 測試，重跑 migration 與約束驗證通過。 | 待操作。 |
 | 3．API 與應用架構 | `stage-03`，原 13 項測試、新增 7 項整合測試、API 前後比較與正式入口驗證通過。 | 待操作。 |
 | 4．身分與存取控制 | `stage-04`，10 項 HTTP、3 項 SQL、6 項認證與授權整合測試及基準前後實驗通過。 | 待操作。 |
@@ -15,7 +15,7 @@
 | 9．RabbitMQ 與非同步通知 | `stage-09`，2 項非同步佇列／重送去重測試與同步 vs 排隊延遲對照實驗通過。 | 待操作。 |
 | 10．分散式一致性 | `stage-10`，3 項冪等／Outbox／Saga 補償測試與 Dual Write 崩潰對照實驗通過。 | 待操作。 |
 | 11．可靠性與高可用 | `stage-11`，5 項超時／退避／預算／斷路器測試與三情境故障對照實驗通過。 | 待操作。 |
-| 12．可觀測性與維運 | 規劃。 | 待操作。 |
+| 12．可觀測性與維運 | `stage-12`，3 項指標／追蹤／回滾測試，及本機 Prometheus 3.13.5、Grafana 12.4.14 告警與回滾實測通過。 | 待操作。 |
 
 ## 階段 1 操作檢核
 
@@ -24,11 +24,18 @@
 - [ ] 能執行 `npm.cmd test` 並說明一個案例檢查的行為。
 - [ ] 能重跑 Event Loop 實驗並記下兩組 `/health` p95，說明為何慢請求本身仍約 150 ms。
 
-## 理解測驗
+## 階段 2–12 操作檢核入口
 
-1. `curl.exe -6` 打 `localhost:3000` 連不上，`curl.exe -4` 卻得到 `200`。從名稱解析和 bind address 解釋。
-2. 一個 Express middleware 執行後既沒有呼叫 `next()` 也沒有送回應，client 會觀察到什麼？把 middleware 放到 router 後面會影響哪些回應？
-3. 為什麼宣告 `async` 後仍可卡住 `/health`？用自己的兩筆 p95 數字說明哪段工作佔住共同的 thread。
-4. 有了 TypeScript，為什麼 `POST /echo` 仍要做 `typeof` 檢查？請舉一個 curl 可傳的反例。
+各階段的獨立操作檢核清單與面試題已收錄於對應教學與面試文件，可從 [學習指南](learning-guide.md) 依序勾選與記錄筆記：
 
-把觀察到的輸出和自己的因果解釋記在學習筆記。可隨時回到 [學習指南](learning-guide.md) 依自己的步調繼續。
+- 階段 2：[教學](lessons/02-postgresql.md) · [實驗](experiments/02-postgresql.md)
+- 階段 3：[教學](lessons/03-api-and-openapi.md) · [實驗](experiments/03-api-and-openapi.md) · [面試題](interview/03-api-and-openapi.md)
+- 階段 4：[教學](lessons/04-auth-and-access-control.md) · [實驗](experiments/04-auth-and-access-control.md) · [面試題](interview/04-auth-and-access-control.md)
+- 階段 5：[教學](lessons/05-concurrency.md) · [實驗](experiments/05-concurrency.md) · [面試題](interview/05-concurrency.md)
+- 階段 6：[教學](lessons/06-indexing.md) · [實驗](experiments/06-indexing.md) · [面試題](interview/06-indexing.md)
+- 階段 7：[教學](lessons/07-caching.md) · [實驗](experiments/07-caching.md) · [面試題](interview/07-caching.md)
+- 階段 8：[教學](lessons/08-scaling.md) · [實驗](experiments/08-scaling.md) · [面試題](interview/08-scaling.md)
+- 階段 9：[教學](lessons/09-queue.md) · [實驗](experiments/09-queue.md) · [面試題](interview/09-queue.md)
+- 階段 10：[教學](lessons/10-outbox.md) · [實驗](experiments/10-outbox.md) · [面試題](interview/10-outbox.md)
+- 階段 11：[教學](lessons/11-reliability.md) · [實驗](experiments/11-reliability.md) · [面試題](interview/11-reliability.md)
+- 階段 12：[教學](lessons/12-observability.md) · [實驗](experiments/12-observability.md) · [面試題](interview/12-observability.md)

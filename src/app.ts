@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { createApiRouter, type ApiOptions } from "./api.js";
 import type { CatalogDatabase } from "./catalog.js";
 import { parseJsonBody, requireJson } from "./http-json.js";
+import { ObservabilityRegistry } from "./observability.js";
 import { openApi } from "./openapi.js";
 
 const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
@@ -28,9 +29,18 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   }
 };
 
-export function createApp(database?: CatalogDatabase, options?: ApiOptions) {
+export type AppOptions = ApiOptions & {
+  observability?: ObservabilityRegistry;
+  version?: string;
+  // Local-lab-only flag to simulate a buggy release during deployment & rollback drills.
+  simulateFaultyRelease?: boolean;
+};
+
+export function createApp(database?: CatalogDatabase, options: AppOptions = {}) {
   const app = express();
-  const instanceId = process.env.INSTANCE_ID ?? "local";
+  const version = options.version ?? process.env.APP_VERSION ?? "1.0.0";
+  const instanceId = options.observability?.instanceId ?? process.env.INSTANCE_ID ?? "local";
+  const observability = options.observability ?? new ObservabilityRegistry({ version, instanceId });
 
   app.use((_req, res, next) => {
     res.setHeader("X-Request-Id", randomUUID());
@@ -38,9 +48,37 @@ export function createApp(database?: CatalogDatabase, options?: ApiOptions) {
     next();
   });
 
+  app.use(observability.middleware());
+
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  app.get("/version", (_req, res) => {
+    res.json({ service: observability.service, version, instanceId });
+  });
+
+  app.get("/metrics", (_req, res) => {
+    res.setHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+    res.send(observability.renderPrometheusMetrics());
+  });
+
+  app.get("/debug/traces", (req, res) => {
+    const traceId = typeof req.query.traceId === "string" ? req.query.traceId : undefined;
+    res.json({ spans: observability.getSpans(traceId) });
+  });
+
+  app.get("/debug/logs", (req, res) => {
+    const traceId = typeof req.query.traceId === "string" ? req.query.traceId : undefined;
+    const requestId = typeof req.query.requestId === "string" ? req.query.requestId : undefined;
+    res.json({ logs: observability.getLogs({ traceId, requestId }) });
+  });
+
+  if (options.simulateFaultyRelease) {
+    app.use("/api/products", (_req, res) => {
+      res.status(500).json({ error: "simulated_release_regression", version });
+    });
+  }
 
   app.get("/ready", async (_req, res) => {
     if (!database) {

@@ -5,8 +5,9 @@ import { openDatabase } from "./db.js";
 import { createRabbitPublisher, type NotificationPublisher } from "./queue.js";
 
 const host = process.env.HOST ?? "127.0.0.1";
-const port = Number(process.env.PORT ?? 3011);
+const port = Number(process.env.PORT ?? 3012);
 const instanceId = process.env.INSTANCE_ID ?? "local";
+const version = process.env.APP_VERSION ?? "1.0.0";
 const database = openDatabase();
 
 let productCache: ProductCache | undefined;
@@ -29,7 +30,12 @@ if (process.env.QUEUE_ENABLED !== "false") {
   }
 }
 
-const server = createServer(createApp(database, { productCache, notificationPublisher }));
+const server = createServer(createApp(database, {
+  productCache,
+  notificationPublisher,
+  version,
+  simulateFaultyRelease: process.env.SIMULATE_FAULTY_RELEASE === "true",
+}));
 
 database.on("error", (error) => console.error(error.message));
 

@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: SystemDesignLab
+    folder: System Design Lab
+    type: file
+    disableDeletion: false
+    options:
+      path: /tmp/stage-12-obs/grafana/dashboards

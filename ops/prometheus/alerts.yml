@@ -1,0 +1,25 @@
+groups:
+  - name: system-design-lab-alerts
+    rules:
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          (
+            sum(http_requests_total{status_class="5xx"})
+            /
+            clamp_min(sum(http_requests_total), 1)
+          ) > 0.05
+        for: 1s
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP 5xx error rate exceeded 5%"
+          description: "Inspect structured logs and traces using X-Request-Id / X-Trace-Id."
+
+      - alert: HighHttpP95Latency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m]))) > 0.25
+        for: 5s
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP p95 latency exceeded 250ms"
