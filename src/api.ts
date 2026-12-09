@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createAuthRouter, getAuthUser, requireAuth } from "./auth.js";
 import type { ProductCache } from "./cache.js";
+import type { NotificationPublisher } from "./queue.js";
 import {
   cancelOrder,
   createSingleItemOrder,
@@ -45,12 +46,15 @@ function parsePriceUpdate(value: unknown): number | undefined {
 
 export type ApiOptions = {
   productCache?: ProductCache;
+  notificationPublisher?: NotificationPublisher;
+  // Local-lab-only synchronous baseline hook to demonstrate blocking notification latency.
+  syncNotificationHandler?: (orderId: number, userId: number) => Promise<void>;
 };
 
 export function createApiRouter(database: CatalogDatabase, options: ApiOptions = {}) {
   const router = Router();
   const authenticate = requireAuth(database);
-  const { productCache } = options;
+  const { productCache, notificationPublisher, syncNotificationHandler } = options;
 
   router.use("/auth", createAuthRouter(database));
 
@@ -186,6 +190,16 @@ export function createApiRouter(database: CatalogDatabase, options: ApiOptions =
     }
     if (productCache) {
       await productCache.invalidate(input.productId);
+    }
+    if (syncNotificationHandler) {
+      await syncNotificationHandler(result.order.id, authUser.id);
+    } else if (notificationPublisher) {
+      await notificationPublisher.publishOrderCreated({
+        eventId: `order-created:${result.order.id}`,
+        orderId: result.order.id,
+        userId: authUser.id,
+        createdAt: new Date().toISOString(),
+      });
     }
     res.location(`/api/orders/${result.order.id}`).status(201).json(result.order);
   });

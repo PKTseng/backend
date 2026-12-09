@@ -14,7 +14,7 @@ $wslRoot = (& wsl.exe -d $distro -- wslpath -a ($winRoot -replace '\\', '/')).Tr
 function Ensure-DockerDaemon {
     & wsl.exe -d $distro -- sh -c 'docker info >/dev/null 2>&1'
     if ($LASTEXITCODE -eq 0) { return }
-    & wsl.exe -d $distro -- sh -c 'nohup dockerd --host=unix:///var/run/docker.sock >/tmp/stage-08-dockerd.log 2>&1 </dev/null & echo $! >/tmp/stage-08-dockerd.pid'
+    & wsl.exe -d $distro -- sh -c 'rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; nohup dockerd --host=unix:///var/run/docker.sock >/tmp/stage-08-dockerd.log 2>&1 </dev/null & echo $! >/tmp/stage-08-dockerd.pid'
     for ($i = 0; $i -lt 40; $i++) {
         & wsl.exe -d $distro -- sh -c 'docker info >/dev/null 2>&1'
         if ($LASTEXITCODE -eq 0) { return }

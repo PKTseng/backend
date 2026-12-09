@@ -2,9 +2,10 @@ import { createServer } from "node:http";
 import { createApp } from "./app.js";
 import { createRedisProductCache, type ProductCache } from "./cache.js";
 import { openDatabase } from "./db.js";
+import { createRabbitPublisher, type NotificationPublisher } from "./queue.js";
 
 const host = process.env.HOST ?? "127.0.0.1";
-const port = Number(process.env.PORT ?? 3008);
+const port = Number(process.env.PORT ?? 3009);
 const instanceId = process.env.INSTANCE_ID ?? "local";
 const database = openDatabase();
 
@@ -19,7 +20,16 @@ if (process.env.CACHE_ENABLED !== "false") {
   }
 }
 
-const server = createServer(createApp(database, { productCache }));
+let notificationPublisher: NotificationPublisher | undefined;
+if (process.env.QUEUE_ENABLED !== "false") {
+  try {
+    notificationPublisher = await createRabbitPublisher();
+  } catch (error) {
+    console.warn(`RabbitMQ unavailable, continuing without async notifications: ${(error as Error).message}`);
+  }
+}
+
+const server = createServer(createApp(database, { productCache, notificationPublisher }));
 
 database.on("error", (error) => console.error(error.message));
 
@@ -30,7 +40,7 @@ server.on("error", (error) => {
 
 server.listen(port, host, () => {
   console.log(
-    `HTTP server listening on http://${host}:${port} (instance=${instanceId}, PID=${process.pid}, cache=${productCache ? "redis" : "off"})`,
+    `HTTP server listening on http://${host}:${port} (instance=${instanceId}, cache=${productCache ? "redis" : "off"}, queue=${notificationPublisher ? "rabbitmq" : "off"})`,
   );
 });
 
@@ -40,6 +50,7 @@ async function shutdown(signal: string) {
   shuttingDown = true;
   console.log(`Received ${signal}, draining connections on ${instanceId}...`);
   server.close(async () => {
+    await notificationPublisher?.close().catch(() => {});
     await productCache?.close().catch(() => {});
     await database.end().catch(() => {});
     process.exit(0);

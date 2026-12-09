@@ -79,11 +79,11 @@
 
 ## 09 · 佇列與非同步通知
 
-- **學什麼與為什麼**：拆開下單回應與模擬通知工作，認識 queue、consumer acknowledgement、重送與去重。
-- **看程式碼**：對比同步通知與 publisher，從 worker 的副作用追到去重記錄及 acknowledgement。
-- **操作與觀察**（命令隨階段發布）：重放相同的通知工作，比較同步回應與排隊。用實驗入口停止本機 worker 並重啟，記錄 API 延遲、佇列狀態、delivery 次數及實際通知數。
-- **理解檢核**：指出 worker 若在副作用前或後停止，訊息和業務結果可能分別出現什麼狀態。
-- **面試題**：當通知供應商缺少冪等介面，你如何降低重送造成重複通知的風險？
+- **學什麼與為什麼**：用 RabbitMQ 與獨立 worker 拆開下單回應與模擬通知，認識 durable queue、Publisher Confirms、manual ACK、重送（`redelivered`）與冪等去重。
+- **看程式碼**：讀 [`src/queue.ts`](../src/queue.ts)、[`src/worker.ts`](../src/worker.ts)、[`sql/migrations/004_notifications.sql`](../sql/migrations/004_notifications.sql) 與 [`src/api.ts`](../src/api.ts) 的下單發布路徑。
+- **操作與觀察**：啟動 PostgreSQL 與 `scripts/stage-09-rabbit.ps1 start`，執行 `npm.cmd run test:stage-09` 與 `npm.cmd run experiment:stage-09`，比較 API p95（141.74 → 9.97 ms）並驗證 worker 在 ACK 前崩潰後的重送與去重（2 次投遞、1 次通知）。參考 [教學](lessons/09-queue.md)、[架構](architecture/09-queue.md) 與 [實驗](experiments/09-queue.md)。
+- **理解檢核**：指出 worker 若在寫入去重表前或後停止，訊息和業務結果可能分別出現什麼狀態，並找出本階段仍存在的 Dual Write 故障窗口。
+- **面試題**：當通知供應商缺少冪等介面，你如何降低重送造成重複通知的風險？見 [完整題組](interview/09-queue.md)。
 - **原始資料**：[RabbitMQ Consumer Acknowledgements and Publisher Confirms](https://www.rabbitmq.com/docs/confirms)。
 
 ## 10 · 分散式一致性
