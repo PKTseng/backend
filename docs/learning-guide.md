@@ -97,11 +97,11 @@
 
 ## 11 · 可靠性與高可用
 
-- **學什麼與為什麼**：用 timeout、retry/backoff、健康檢查及 SLO 管理依賴變慢、失效與恢復，避免重試放大負載。
-- **看程式碼**：追整體 deadline、單次 timeout、重試條件，以及實例被移出流量和復原後重新接流量的設定。
-- **操作與觀察**（命令隨階段發布）：在隔離拓撲下對同一依賴施加相同時間的故障，對照基準和改善方案的成功率、最長回應時間、下游嘗試次數及恢復時間。
-- **理解檢核**：依結果說明 client 看到的 timeout 與依賴恢復有何關係，指出哪一層應消耗 retry budget。
-- **面試題**：多層服務各自重試，會如何改變尖峰流量和請求期限？你如何選擇重試的位置？
+- **學什麼與為什麼**：用雙層 timeout（per-attempt + overall deadline）、Full Jitter 退避、Retry Budget、Circuit Breaker 與 SLO 管理下游瞬斷、掛死與硬故障，避免重試風暴放大災情。
+- **看程式碼**：讀 [`src/resilience.ts`](../src/resilience.ts) 的 `CircuitBreaker`、`RetryBudget`、`fetchWithResilience` 與 [`src/api.ts`](../src/api.ts) 的 `GET /api/products/:id/quote`。
+- **操作與觀察**：執行 `npm.cmd run test:stage-11` 與 `npm.cmd run experiment:stage-11`，對照 33% 瞬斷成功率（66.67% → 100%）、硬故障下游嘗試數（100 → 7，減載 93%）與掛死最大延遲（613.8 → 108.9 ms）。參考 [教學](lessons/11-reliability.md)、[架構](architecture/11-reliability.md) 與 [實驗](experiments/11-reliability.md)。
+- **理解檢核**：依實測結果說明 `OPEN → HALF_OPEN → CLOSED` 如何保護故障依賴並自動復原，並指出多層服務應由哪一層消耗 retry budget。
+- **面試題**：多層服務各自重試，會如何改變尖峰流量和請求期限？你如何選擇重試的位置？見 [完整題組](interview/11-reliability.md)。
 - **原始資料**：[AWS Timeouts, Retries and Backoff with Jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
 
 ## 12 · 可觀測性與維運

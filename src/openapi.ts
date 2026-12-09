@@ -35,7 +35,7 @@ const bearerSecurity = [{ bearerAuth: [] }];
 
 export const openApi = {
   openapi: "3.1.1",
-  info: { title: "System Design Lab API", version: "0.10.0" },
+  info: { title: "System Design Lab API", version: "0.11.0" },
   paths: {
     "/api/auth/register": {
       post: {

@@ -16,6 +16,7 @@ import {
 import { parseJsonBody, requireJson } from "./http-json.js";
 import { DEFAULT_PRODUCT_LIMIT, MAX_PRODUCT_LIMIT, MAX_SQL_INTEGER } from "./openapi.js";
 import { requestOrderPayment } from "./outbox.js";
+import { CircuitOpenError, type ShippingQuoteClient } from "./resilience.js";
 
 function parseInteger(value: unknown, minimum: number, maximum: number) {
   if (typeof value !== "string" || !/^[0-9]+$/.test(value)) return undefined;
@@ -48,6 +49,7 @@ function parsePriceUpdate(value: unknown): number | undefined {
 export type ApiOptions = {
   productCache?: ProductCache;
   notificationPublisher?: NotificationPublisher;
+  quoteClient?: ShippingQuoteClient;
   // Local-lab-only synchronous baseline hook to demonstrate blocking notification latency.
   syncNotificationHandler?: (orderId: number, userId: number) => Promise<void>;
 };
@@ -55,7 +57,7 @@ export type ApiOptions = {
 export function createApiRouter(database: CatalogDatabase, options: ApiOptions = {}) {
   const router = Router();
   const authenticate = requireAuth(database);
-  const { productCache, notificationPublisher, syncNotificationHandler } = options;
+  const { productCache, notificationPublisher, quoteClient, syncNotificationHandler } = options;
 
   router.use("/auth", createAuthRouter(database));
 
@@ -109,6 +111,29 @@ export function createApiRouter(database: CatalogDatabase, options: ApiOptions =
       return;
     }
     res.json(product);
+  });
+
+  router.get("/products/:id/quote", async (req, res) => {
+    const id = parseInteger(req.params.id, 1, MAX_SQL_INTEGER);
+    if (id === undefined) {
+      res.status(400).json({ error: "invalid_request" });
+      return;
+    }
+    if (!quoteClient) {
+      res.json({ productId: id, shippingCents: 500, source: "fallback", attempts: 0, circuitState: "CLOSED" });
+      return;
+    }
+    try {
+      const quote = await quoteClient.getQuote(id);
+      res.json(quote);
+    } catch (error) {
+      if (error instanceof CircuitOpenError) {
+        res.setHeader("Retry-After", String(Math.max(1, Math.ceil(error.retryAfterMs / 1000))));
+        res.status(503).json({ error: "upstream_circuit_open" });
+        return;
+      }
+      res.status(503).json({ error: "upstream_unavailable" });
+    }
   });
 
   router.patch("/products/:id", authenticate, requireJson, parseJsonBody, async (req, res) => {

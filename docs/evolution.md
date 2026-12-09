@@ -12,6 +12,7 @@
 | `stage-08` | Multi-stage Docker、Docker Compose 與 Nginx 雙實例負載平衡與故障轉移 | `Dockerfile`、`docker-compose.stage-08.yml`、`docker/nginx/stage-08.conf` | 40 次均分 `20/20`；停 `app-2` 錯誤率 `0%`（單實例停機 `100%`）；重啟復原 8,752 ms；跨實例共用 PG 與 Redis。 |
 | `stage-09` | 導入 RabbitMQ 4.4.1、ConfirmChannel、手動 ACK Worker 與去重表 | `src/queue.ts`、`src/worker.ts`、`sql/migrations/004_notifications.sql` | 12 筆下單（120ms 通知）：API p95 141.74 → 9.97 ms；Worker ACK 前崩潰重送 2 次，去重後僅發送 1 次通知。 |
 | `stage-10` | 新增 `Idempotency-Key`、Transactional Outbox Relay 與付款失敗 Saga 補償 | `src/outbox.ts`、`sql/migrations/005_outbox_and_payments.sql` | Dual Write 崩潰遺失事件卡 `pending`；Outbox 補送收斂 309 ms 達 `paid`；重送去重 1 次；付款失敗庫存 13→9→13 歸還。 |
+| `stage-11` | 新增雙層超時、Full Jitter 退避、Retry Budget 與 Circuit Breaker | `src/resilience.ts`、`src/api.ts`、`experiments/stage-11-reliability.mjs` | 33% 瞬斷成功率 66.7% → 100%（達 99% SLO）；硬故障下游負載 100 → 7 次（-93%）；掛死上限 613.8 → 108.9 ms。 |
 
 段內比較會控制變因。不同 URL、負載、樣本數及測量單位各自列出。吞吐量、延遲、成功率、資料正確性與快取命中率須按各自的實驗條件比較。
 
@@ -27,6 +28,7 @@ git diff stage-06 stage-07 -- src sql test experiments
 git diff stage-07 stage-08 -- src sql test experiments docker-compose.stage-08.yml Dockerfile docker
 git diff stage-08 stage-09 -- src sql test experiments
 git diff stage-09 stage-10 -- src sql test experiments
+git diff stage-10 stage-11 -- src sql test experiments
 ~~~
 
 `git diff <上一個標籤> <下一個標籤> -- src sql test experiments` 比對兩階段的程式與實驗。切換及隔離準則見 [階段操作](stage-operations.md)，實作證據和學習進度見 [進度](progress.md)。
