@@ -1,0 +1,41 @@
+# System Design Lab
+
+這是以電商訂單為主線的後端學習專案。第一階段從一個 Node.js、Express、TypeScript 的單體 HTTP Server 開始，練習從 TCP 連線追到 HTTP 回應，並觀察同步阻塞對並行請求的影響。
+
+## 啟動與驗證
+
+需要 Node.js 24 以上、npm 與 Git。以下為 Windows PowerShell 指令。其他 shell 可用 `npm` 與 `curl` 取代 `npm.cmd` 與 `curl.exe`。
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd start
+```
+
+另開終端視窗，檢查 status、headers 與 body。
+
+```powershell
+curl.exe -i http://127.0.0.1:3000/health
+'{"message":"hello"}' | curl.exe -i http://127.0.0.1:3000/echo -H 'Content-Type: application/json' --data-binary '@-'
+```
+
+| 請求 | 成功回應 |
+| --- | --- |
+| `GET /health` | `200` · `{"status":"ok"}` |
+| `POST /echo` | `200` · `{"message":"hello"}` |
+
+`Ctrl+C` 可停止服務。測試與實驗各自取得臨時 loopback port，可獨立執行。
+
+```powershell
+npm.cmd test
+npm.cmd run experiment:event-loop
+```
+
+## 學習順序
+
+1. [階段 1 教學](docs/lessons/01-http-node-express.md) · 從 URL、Socket 到 Middleware 和 Event Loop。
+2. [階段 1 架構](docs/architecture/01-http-server.md) · 功能與非功能需求、架構圖及 Request Lifecycle。
+3. [階段 1 實驗](docs/experiments/01-http-and-event-loop.md) · HTTP 診斷、port 衝突、非同步 I/O、實測與自動化驗證。
+4. [學習進度與檢核](docs/progress.md) · 自我測驗與階段確認。
+
+延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[詞彙表](docs/glossary.md)、[技術決策](docs/adr/0001-http-server-foundation.md)、[面試題](docs/interview/01-http-node.md) 及 [協作規範](AGENTS.md)。
