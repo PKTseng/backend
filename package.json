@@ -13,7 +13,9 @@
     "experiment:event-loop": "npm run build && node experiments/event-loop.mjs",
     "db:migrate": "npm run build && node scripts/migrate.mjs",
     "test:stage-02": "npm run build && node --test test/stage-02-db.test.mjs",
-    "experiment:stage-02": "npm run build && node experiments/stage-02-baseline.mjs && node experiments/stage-02-constraints.mjs"
+    "experiment:stage-02": "npm run build && node experiments/stage-02-baseline.mjs && node experiments/stage-02-constraints.mjs",
+    "test:stage-03": "npm run build && node --test test/stage-03-api.test.mjs",
+    "experiment:stage-03": "npm run build && node experiments/stage-03-api.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

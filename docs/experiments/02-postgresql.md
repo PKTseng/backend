@@ -10,7 +10,7 @@ node experiments/stage-02-baseline.mjs
 
 ## 啟動、驗證與重置
 
-在 Windows PowerShell 以 [安裝腳本](../../scripts/stage-02-install.ps1) 準備固定版本，再用 [資料庫腳本](../../scripts/stage-02-db.ps1) 管理專用叢集。服務地址為 `127.0.0.1:55432`，資料置於本 checkout 的 `.lab/stage-02`。
+在 Windows 的 PowerShell 7（`pwsh`）用 [安裝腳本](../../scripts/stage-02-install.ps1) 準備固定版本，再用 [資料庫腳本](../../scripts/stage-02-db.ps1) 管理專用叢集。服務地址為 `127.0.0.1:55432`，資料置於本 checkout 的 `.lab/stage-02`。驗證時沿用既有執行政策。
 
 ~~~powershell
 npm.cmd ci

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
+import { createApiRouter } from "./api.js";
+import type { CatalogDatabase } from "./catalog.js";
+import { parseJsonBody, requireJson } from "./http-json.js";
+import { openApi } from "./openapi.js";
 
 const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
@@ -24,7 +28,7 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   }
 };
 
-export function createApp() {
+export function createApp(database?: CatalogDatabase) {
   const app = express();
 
   app.use((_req, res, next) => {
@@ -38,16 +42,8 @@ export function createApp() {
 
   app.post(
     "/echo",
-    (req, res, next) => {
-      // A request with no body reaches the required-message check below.
-      if (req.is("application/json") === false) {
-        res.status(415).json({ error: "unsupported_media_type" });
-        return;
-      }
-
-      next();
-    },
-    express.json({ limit: "16kb", inflate: false }),
+    requireJson,
+    parseJsonBody,
     (req, res) => {
       const message: unknown = req.body?.message;
       if (typeof message !== "string") {
@@ -58,6 +54,11 @@ export function createApp() {
       res.json({ message });
     },
   );
+
+  if (database) {
+    app.use("/api", createApiRouter(database));
+    app.get("/openapi.json", (_req, res) => res.json(openApi));
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });

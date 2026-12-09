@@ -26,8 +26,8 @@
 ## 03 · API 與應用架構
 
 - **學什麼與為什麼**：用 OpenAPI 表達商品、庫存與訂單契約，設計輸入驗證、錯誤回應、分頁及各層責任。穩定契約有助 client 判斷可重試或須修正輸入。
-- **看程式碼**：把 OpenAPI 的 operation 和 schema 對到路由驗證、應用邏輯及 SQL 查詢，追正常回應和錯誤回應各一次。
-- **操作與觀察**（命令隨階段發布）：用 HTTP client 重放同一批合法、缺漏或型別錯誤的請求，再跑契約測試。記錄 status、欄位及資料庫是否變更。
+- **看程式碼**：把 [OpenAPI](../src/openapi.ts) 的 operation 和 schema 對到 [路由](../src/api.ts) 及 [SQL](../src/catalog.ts)，追正常回應和錯誤回應各一次。
+- **操作與觀察**：啟動專用 PostgreSQL 並套用 migration，以 `npm.cmd run test:stage-03` 和 `npm.cmd run experiment:stage-03` 檢查分頁、訂單和契約。記錄 HTTP status、欄位及資料庫的訂單筆數。
 - **理解檢核**：指出 request 哪一層拒絕無效頁碼或訂單欄位，預測超出資料範圍的分頁回應。
 - **面試題**：Offset pagination 與 cursor pagination 各適用於什麼資料更新型態？排序欄位相同時會發生什麼？
 - **原始資料**：[OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html)。

@@ -4,7 +4,7 @@
 
 ## 第一階段 HTTP 啟動與驗證
 
-需要 Node.js 24 以上、npm 與 Git。以下為 Windows PowerShell 指令。其他 shell 可用 `npm` 與 `curl` 取代 `npm.cmd` 與 `curl.exe`。
+以下指令在 `stage-01` checkout 執行。需要 Node.js 24 以上、npm 與 Git。其他 shell 可用 `npm` 與 `curl` 取代 Windows PowerShell 指令中的 `npm.cmd` 與 `curl.exe`。
 
 ```powershell
 npm.cmd ci

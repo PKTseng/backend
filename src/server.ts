@@ -1,9 +1,13 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.js";
+import { openDatabase } from "./db.js";
 
 const host = "127.0.0.1";
-const port = 3000;
-const server = createServer(createApp());
+const port = 3003;
+const database = openDatabase();
+const server = createServer(createApp(database));
+
+database.on("error", (error) => console.error(error.message));
 
 server.on("error", (error) => {
   console.error(error.message);

@@ -5,10 +5,13 @@ import { openDatabase, localDatabaseUrl } from "../dist/db.js";
 const initialSchema = new URL("../sql/migrations/001_initial.sql", import.meta.url);
 const sampleData = new URL("../sql/stage-02-seed.sql", import.meta.url);
 
-export async function withLabSchema(run) {
+export async function withLabSchema(run, stage = "02") {
+  if (!/^[0-9]{2}$/.test(stage)) {
+    throw new Error("Expected a two-digit lab stage");
+  }
   const url = new URL(process.env.DATABASE_URL ?? localDatabaseUrl);
   if (!["127.0.0.1", "[::1]"].includes(url.hostname) || url.search) {
-    throw new Error("Stage 02 experiments require a loopback DATABASE_URL without query options");
+    throw new Error(`Stage ${stage} experiments require a loopback DATABASE_URL without query options`);
   }
 
   const pool = openDatabase(url.href);
@@ -16,7 +19,7 @@ export async function withLabSchema(run) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const schema = "stage_02_" + randomUUID().replaceAll("-", "");
+      const schema = `stage_${stage}_` + randomUUID().replaceAll("-", "");
       await client.query("CREATE SCHEMA " + schema);
       await client.query("SET LOCAL search_path TO " + schema);
       await client.query(await readFile(initialSchema, "utf8"));
