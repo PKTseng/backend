@@ -67,7 +67,7 @@ npm.cmd start
 curl.exe --max-time 2 -i http://127.0.0.1:3000/health
 ```
 
-預期 `200` 和 `{"status":"ok"}`。測試和 Event Loop 實驗各自使用臨時 port，可在階段 checkout 執行 `npm.cmd test` 與 `npm.cmd run experiment:event-loop`。完整過程見 [階段 1 實驗](experiments/01-http-and-event-loop.md)。
+預期 `200` 和 `{"status":"ok"}`。測試和 Event Loop 實驗各自使用臨時 port，可在階段 checkout 執行 `npm.cmd test` 與 `npm.cmd run experiment:event-loop`。完整過程見 [階段 1 實驗](lessons/01-http-node-express.md#動手做實驗)。
 
 停止時在 server 終端按 `Ctrl+C`，再跑一次相同的 curl，預期 exit code `7`。這個階段的 HTTP 服務使用程序內狀態，重新啟動即可重置。若需重裝相依套件或重建產物，在這份 checkout 跑 `npm.cmd ci` 和 `npm.cmd run build`。
 

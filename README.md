@@ -40,4 +40,4 @@ npm.cmd run experiment:event-loop
 3. [跨階段架構與效能比較（docs/evolution.md）](docs/evolution.md) · 12 階段架構演進、`git diff` 指令與實測數據彙總。
 4. [實作驗收與個人檢核表（docs/progress.md）](docs/progress.md) · 獨立記錄實作驗收證據與個人學習進度。
 
-延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[詞彙表](docs/glossary.md)、[技術決策（docs/adr/）](docs/adr/0001-http-server-foundation.md) 及 [協作規範](AGENTS.md)。
+延伸閱讀涵蓋 [完整路線](docs/roadmap.md)、[詞彙表](docs/glossary.md)、[各階段講義（docs/lessons/）](docs/lessons/01-http-node-express.md) 及 [協作規範](AGENTS.md)。

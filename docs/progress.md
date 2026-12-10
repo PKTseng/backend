@@ -26,16 +26,16 @@
 
 ## 階段 2–12 操作檢核入口
 
-各階段的獨立操作檢核清單與面試題已收錄於對應教學與面試文件，可從 [學習指南](learning-guide.md) 依序勾選與記錄筆記：
+各階段的操作檢核清單、實驗與面試題都在同一份講義內，可從 [學習指南](learning-guide.md) 依序勾選與記錄筆記：
 
-- 階段 2：[教學](lessons/02-postgresql.md) · [實驗](experiments/02-postgresql.md)
-- 階段 3：[教學](lessons/03-api-and-openapi.md) · [實驗](experiments/03-api-and-openapi.md) · [面試題](interview/03-api-and-openapi.md)
-- 階段 4：[教學](lessons/04-auth-and-access-control.md) · [實驗](experiments/04-auth-and-access-control.md) · [面試題](interview/04-auth-and-access-control.md)
-- 階段 5：[教學](lessons/05-concurrency.md) · [實驗](experiments/05-concurrency.md) · [面試題](interview/05-concurrency.md)
-- 階段 6：[教學](lessons/06-indexing.md) · [實驗](experiments/06-indexing.md) · [面試題](interview/06-indexing.md)
-- 階段 7：[教學](lessons/07-caching.md) · [實驗](experiments/07-caching.md) · [面試題](interview/07-caching.md)
-- 階段 8：[教學](lessons/08-scaling.md) · [實驗](experiments/08-scaling.md) · [面試題](interview/08-scaling.md)
-- 階段 9：[教學](lessons/09-queue.md) · [實驗](experiments/09-queue.md) · [面試題](interview/09-queue.md)
-- 階段 10：[教學](lessons/10-outbox.md) · [實驗](experiments/10-outbox.md) · [面試題](interview/10-outbox.md)
-- 階段 11：[教學](lessons/11-reliability.md) · [實驗](experiments/11-reliability.md) · [面試題](interview/11-reliability.md)
-- 階段 12：[教學](lessons/12-observability.md) · [實驗](experiments/12-observability.md) · [面試題](interview/12-observability.md)
+- 階段 2：[講義](lessons/02-postgresql.md) · [實驗](lessons/02-postgresql.md#動手做實驗) · [檢核](lessons/02-postgresql.md#面試與理解檢核)
+- 階段 3：[講義](lessons/03-api-and-openapi.md) · [實驗](lessons/03-api-and-openapi.md#動手做實驗) · [檢核](lessons/03-api-and-openapi.md#學習檢核)
+- 階段 4：[講義](lessons/04-auth-and-access-control.md) · [實驗](lessons/04-auth-and-access-control.md#動手做實驗) · [檢核](lessons/04-auth-and-access-control.md#學習檢核)
+- 階段 5：[講義](lessons/05-concurrency.md) · [實驗](lessons/05-concurrency.md#動手做實驗) · [檢核](lessons/05-concurrency.md#學習檢核)
+- 階段 6：[講義](lessons/06-indexing.md) · [實驗](lessons/06-indexing.md#動手做實驗) · [檢核](lessons/06-indexing.md#學習檢核)
+- 階段 7：[講義](lessons/07-caching.md) · [實驗](lessons/07-caching.md#動手做實驗) · [檢核](lessons/07-caching.md#學習檢核)
+- 階段 8：[講義](lessons/08-scaling.md) · [實驗](lessons/08-scaling.md#動手做實驗) · [檢核](lessons/08-scaling.md#學習檢核)
+- 階段 9：[講義](lessons/09-queue.md) · [實驗](lessons/09-queue.md#動手做實驗) · [檢核](lessons/09-queue.md#學習檢核)
+- 階段 10：[講義](lessons/10-outbox.md) · [實驗](lessons/10-outbox.md#動手做實驗) · [檢核](lessons/10-outbox.md#學習檢核)
+- 階段 11：[講義](lessons/11-reliability.md) · [實驗](lessons/11-reliability.md#動手做實驗) · [檢核](lessons/11-reliability.md#學習檢核)
+- 階段 12：[講義](lessons/12-observability.md) · [實驗](lessons/12-observability.md#動手做實驗) · [檢核](lessons/12-observability.md#學習檢核)
